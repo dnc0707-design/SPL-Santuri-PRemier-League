@@ -467,7 +467,7 @@
             </div>
 
             <p class="text-[11px] sm:text-xs text-gray-300 text-center bg-premium-950/80 border border-amber-500/40 rounded-xl px-4 py-2">
-                <i class="fa-solid fa-circle-info text-spl-gold mr-1"></i> Rule: After exhausting the ₹8,000 purse before completing 13 players, every additional purchase incurs a <strong class="text-amber-300">50% Extra Charge (Fine)</strong> shown in the last column.
+                <i class="fa-solid fa-circle-info text-spl-gold mr-1"></i> Rule: Franchises that exhaust their ₹8,000 purse in <strong>Round 1</strong> cannot bid further in Round 1 and must wait for <strong>Round 2 (Unsold Players Auction)</strong>, where every purchase incurs a <strong class="text-amber-300">50% Extra Charge (Fine)</strong>.
             </p>
         </div>
     </div>
@@ -686,6 +686,14 @@
             };
             modal.classList.remove('hidden');
         };
+
+        function getCurrentRound() {
+            const sel = document.getElementById('admin-round-select');
+            if (isAuctioneerAdmin && sel) {
+                return parseInt(sel.value || '1', 10) || 1;
+            }
+            return parseInt(liveState.round || '1', 10) || 1;
+        }
 
         function normalizePanchayat(val) {
             const raw = String(val || '').trim();
@@ -994,6 +1002,12 @@
                 showPurseBoard: Boolean(incoming.showPurseBoard)
             };
 
+            // Keep admin round dropdown synced with live state when not focused
+            const roundSel = document.getElementById('admin-round-select');
+            if (roundSel && !roundSel.matches(':focus') && liveState.round) {
+                roundSel.value = String(liveState.round);
+            }
+
             if (liveState.currentPlayerSnapshot && liveState.currentPlayerSnapshot.id && liveState.currentPlayerSnapshot.photo) {
                 playerPhotoCache.set(String(liveState.currentPlayerSnapshot.id), liveState.currentPlayerSnapshot.photo);
             }
@@ -1175,7 +1189,7 @@
             pendingPresentPlayerId = player.id;
             const u19 = isU19Player(player);
             const photo = resolvePlayerPhoto(player) || 'https://placehold.co/240x240/16294D/F4B036?text=SPL';
-            const round = parseInt(document.getElementById('admin-round-select')?.value || '1', 10) || 1;
+            const round = getCurrentRound();
             const basePrice = Math.max(50, parseInt(document.getElementById('admin-base-price')?.value || '200', 10) || 200);
 
             const body = document.getElementById('confirm-present-body');
@@ -1212,15 +1226,28 @@
 
         // --- MANUAL LIVE BIDDING & AUCTIONEER CONTROLS ---
         async function recordLiveBidForTeam(teamId, bidAmount) {
-            if (!isAuctioneerAdmin) return;
+            if (!isAuctioneerAdmin) return false;
             if (!liveState.currentPlayerId || liveState.status !== 'BIDDING') {
                 showNotice('Present a player on stage first before recording live bids.', 'No Active Player');
-                return;
+                return false;
             }
             const st = getTeamStats(teamId);
             if (st.count >= 13) {
                 showNotice(`${st.team.name} already has 13/13 players!`, 'Squad Full');
-                return;
+                return false;
+            }
+
+            // ROUND 1 STRICT PURSE RESTRICTION
+            const round = getCurrentRound();
+            if (round === 1) {
+                if (st.remaining <= 0) {
+                    showNotice(`${st.team.name} has exhausted its ₹${st.totalPurse.toLocaleString('en-IN')} purse! In Round 1, teams with an exhausted purse cannot bid and must wait for Round 2 (Unsold Players Auction).`, 'Round 1 Bidding Restricted');
+                    return false;
+                }
+                if (bidAmount > st.remaining) {
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot bid ₹${bidAmount.toLocaleString('en-IN')}.`, 'Purse Limit Exceeded (Round 1)');
+                    return false;
+                }
             }
 
             const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1239,15 +1266,22 @@
                 highestBidderName: st.team.name || st.team.id,
                 bidHistory: nextHistory
             });
+            return true;
         }
 
         window.selectManualWinningTeam = async function(teamId) {
-            selectedManualTeamId = teamId;
-            renderAdminTeamSelector();
-            updateSelectedTeamHint();
+            const st = getTeamStats(teamId);
+            const round = getCurrentRound();
+
+            // ROUND 1 STRICT PURSE RESTRICTION ON TEAM SELECTION
+            if (round === 1 && st.remaining <= 0) {
+                showNotice(`${st.team.name} has exhausted its purse (₹0 left)! Bidding is restricted in Round 1. They must wait for Round 2 (Unsold Players Auction).`, 'Round 1 Purse Exhausted');
+                return;
+            }
 
             const instantToggle = document.getElementById('admin-instant-bid-toggle');
             const isInstant = instantToggle ? instantToggle.checked : true;
+
             if (isInstant && liveState.currentPlayerId && liveState.status === 'BIDDING') {
                 const step = parseInt(document.getElementById('admin-bid-step')?.value || '50', 10) || 50;
                 const hasLiveBid = Boolean(liveState.highestBidderId);
@@ -1256,11 +1290,25 @@
                     if (String(liveState.highestBidderId) === String(teamId)) return;
                     nextAmt = Number(liveState.currentBid || liveState.basePrice || 200) + step;
                 }
+
+                // Block 1-tap bid in Round 1 if next bid exceeds team's remaining purse
+                if (round === 1 && nextAmt > st.remaining) {
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot place a ₹${nextAmt.toLocaleString('en-IN')} bid.`, 'Insufficient Purse (Round 1)');
+                    return;
+                }
+
+                selectedManualTeamId = teamId;
+                renderAdminTeamSelector();
+                updateSelectedTeamHint();
+
                 const priceInput = document.getElementById('admin-manual-price');
                 if (priceInput) priceInput.value = nextAmt;
                 onManualPriceInput();
                 await recordLiveBidForTeam(teamId, nextAmt);
             } else {
+                selectedManualTeamId = teamId;
+                renderAdminTeamSelector();
+                updateSelectedTeamHint();
                 onManualPriceInput();
             }
         };
@@ -1305,8 +1353,11 @@
                 return;
             }
             const st = getTeamStats(selectedManualTeamId);
-            const fineTag = st.remaining === 0 ? ' • <span class="text-amber-300">+50% Fine</span>' : '';
-            hint.innerHTML = `<span class="text-white">${window.escapeHtml(st.team.name || st.team.id)}</span> • Left: <span class="${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</span> (${st.count}/13)${fineTag}`;
+            const round = getCurrentRound();
+            const statusTag = st.remaining === 0
+                ? (round === 1 ? ' • <span class="text-red-400">R1 LOCKED</span>' : ' • <span class="text-amber-300">+50% Fine</span>')
+                : '';
+            hint.innerHTML = `<span class="text-white">${window.escapeHtml(st.team.name || st.team.id)}</span> • Left: <span class="${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</span> (${st.count}/13)${statusTag}`;
         }
 
         window.adjustManualPrice = async function(delta) {
@@ -1314,10 +1365,20 @@
             if (!input) return;
             const curr = Math.max(0, parseInt(input.value || '0', 10) || 0);
             const nextVal = Math.max(50, curr + delta);
+            const round = getCurrentRound();
+            const instantToggle = document.getElementById('admin-instant-bid-toggle');
+
+            if (round === 1 && selectedManualTeamId && instantToggle && instantToggle.checked && liveState.currentPlayerId && liveState.status === 'BIDDING') {
+                const st = getTeamStats(selectedManualTeamId);
+                if (nextVal > st.remaining) {
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot raise bid to ₹${nextVal.toLocaleString('en-IN')}.`, 'Purse Limit Exceeded (Round 1)');
+                    return;
+                }
+            }
+
             input.value = nextVal;
             onManualPriceInput();
 
-            const instantToggle = document.getElementById('admin-instant-bid-toggle');
             if (instantToggle && instantToggle.checked && selectedManualTeamId && liveState.currentPlayerId && liveState.status === 'BIDDING') {
                 await recordLiveBidForTeam(selectedManualTeamId, nextVal);
             }
@@ -1326,10 +1387,21 @@
         window.onManualPriceInput = function() {
             const preview = document.getElementById('admin-penalty-preview');
             if (!preview) return;
-            const round = parseInt(document.getElementById('admin-round-select')?.value || '1', 10) || 1;
+            const round = getCurrentRound();
             const price = Math.max(0, parseInt(document.getElementById('admin-manual-price')?.value || '0', 10) || 0);
             const teamId = selectedManualTeamId || liveState.highestBidderId;
 
+            if (round === 1 && price > 0 && teamId) {
+                const st = getTeamStats(teamId);
+                if (st.remaining <= 0 || price > st.remaining) {
+                    preview.className = 'text-[11px] text-red-400 font-bold';
+                    preview.textContent = `Round 1 Blocked: ₹${price.toLocaleString('en-IN')} exceeds ${st.team.name}'s remaining purse (₹${st.remaining.toLocaleString('en-IN')}). Purse-exhausted teams must wait for Round 2.`;
+                    preview.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            preview.className = 'text-[11px] text-amber-300 font-semibold';
             if (price > 0 && teamId) {
                 const { fine, overAmount, round2Fine } = computeSaleFine(teamId, price, round);
                 if (fine > 0) {
@@ -1351,8 +1423,17 @@
 
         window.updateStageRoundOrBase = async function() {
             if (!isAuctioneerAdmin) return;
-            const round = parseInt(document.getElementById('admin-round-select')?.value || '1', 10) || 1;
+            const round = getCurrentRound();
             const basePrice = Math.max(50, parseInt(document.getElementById('admin-base-price')?.value || '200', 10) || 200);
+
+            // If switching back to Round 1 and selected team has exhausted purse, deselect it
+            if (round === 1 && selectedManualTeamId) {
+                const st = getTeamStats(selectedManualTeamId);
+                if (st.remaining <= 0) {
+                    selectedManualTeamId = null;
+                }
+            }
+
             onManualPriceInput();
             await pushLiveAuctionState({
                 ...liveState,
@@ -1364,7 +1445,7 @@
         window.adminPresentPlayer = async function(playerId) {
             if (!isAuctioneerAdmin) return;
             const player = approvedPlayers.find(p => String(p.id) === String(playerId));
-            const round = parseInt(document.getElementById('admin-round-select')?.value || '1', 10) || 1;
+            const round = getCurrentRound();
             const basePrice = Math.max(50, parseInt(document.getElementById('admin-base-price')?.value || '200', 10) || 200);
             selectedManualTeamId = null;
             const priceInput = document.getElementById('admin-manual-price');
@@ -1423,7 +1504,7 @@
 
         window.adminNextAvailablePlayer = function() {
             if (!isAuctioneerAdmin) return;
-            const round = parseInt(document.getElementById('admin-round-select')?.value || '1', 10) || 1;
+            const round = getCurrentRound();
             const soldMap = liveState.soldPlayers || {};
             const unsoldSet = new Set(liveState.unsoldPlayerIds || []);
 
@@ -1466,8 +1547,21 @@
                 return;
             }
 
+            const round = getCurrentRound();
+
+            // ROUND 1 STRICT PURSE RESTRICTION ON HAMMER SOLD
+            if (round === 1) {
+                if (st.remaining <= 0) {
+                    showNotice(`${st.team.name} has exhausted its ₹${st.totalPurse.toLocaleString('en-IN')} purse! Cannot buy players in Round 1. Switch to Round 2 (Unsold Players Auction) for purse-exhausted teams.`, 'Round 1 Purse Exhausted');
+                    return;
+                }
+                if (soldPrice > st.remaining) {
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot complete sale at ₹${soldPrice.toLocaleString('en-IN')}.`, 'Round 1 Purse Limit Exceeded');
+                    return;
+                }
+            }
+
             const player = approvedPlayers.find(p => String(p.id) === String(liveState.currentPlayerId)) || liveState.currentPlayerSnapshot || {};
-            const round = parseInt(document.getElementById('admin-round-select')?.value || '1', 10) || 1;
             const { fine } = computeSaleFine(winningTeamId, soldPrice, round);
 
             const soldPlayers = { ...(liveState.soldPlayers || {}) };
@@ -1869,6 +1963,7 @@
             if (isAuctioneerAdmin) {
                 renderAdminTeamSelector();
                 updateSelectedTeamHint();
+                onManualPriceInput();
             }
             renderFranchiseStandings();
             renderArenaPoolGrid();
@@ -2245,22 +2340,58 @@
                 return;
             }
 
+            const round = getCurrentRound();
+            const step = parseInt(document.getElementById('admin-bid-step')?.value || '50', 10) || 50;
+            const hasLiveBid = liveState.status === 'BIDDING' && Boolean(liveState.highestBidderId);
+            const nextRequiredBid = hasLiveBid
+                ? (Number(liveState.currentBid || liveState.basePrice || 200) + step)
+                : Number(liveState.basePrice || 200);
+
             grid.innerHTML = allTeams.map(t => {
                 const st = getTeamStats(t.id);
                 const isSelected = String(selectedManualTeamId) === String(t.id);
                 const isLeader = liveState.status === 'BIDDING' && String(liveState.highestBidderId) === String(t.id);
                 const isFull = st.count >= 13;
+                const isRound1PurseLocked = (round === 1 && st.remaining <= 0);
+                const isRound1ShortOnNextBid = (round === 1 && !isLeader && liveState.status === 'BIDDING' && st.remaining > 0 && st.remaining < nextRequiredBid);
+                const isDisabled = isFull || isRound1PurseLocked;
                 const safeId = window.escapeHtml(t.id);
 
+                let btnStyle = 'bg-premium-950 hover:bg-premium-800 text-white border-premium-700 hover:border-spl-gold cursor-pointer';
+                if (isSelected || isLeader) {
+                    btnStyle = 'bg-spl-gold text-premium-950 border-white ring-2 ring-spl-gold cursor-pointer';
+                } else if (isRound1PurseLocked) {
+                    btnStyle = 'bg-red-950/40 text-red-300/60 border-red-800/60 opacity-65 cursor-not-allowed';
+                } else if (isFull) {
+                    btnStyle = 'bg-premium-950/40 text-gray-500 border-premium-800 cursor-not-allowed';
+                } else if (isRound1ShortOnNextBid) {
+                    btnStyle = 'bg-premium-950/70 text-amber-200/80 border-amber-700/60 hover:border-amber-400 cursor-pointer';
+                }
+
+                let statusBadgeHtml = '';
+                if (isFull) {
+                    statusBadgeHtml = `<span class="text-[8px] font-extrabold uppercase px-1 rounded bg-premium-800 text-gray-400">FULL</span>`;
+                } else if (isRound1PurseLocked) {
+                    statusBadgeHtml = `<span class="text-[8px] font-extrabold uppercase px-1 rounded bg-spl-red text-white"><i class="fa-solid fa-lock mr-0.5"></i>R1 LOCKED</span>`;
+                } else if (round === 2 && st.remaining === 0) {
+                    statusBadgeHtml = `<span class="text-[8px] font-extrabold uppercase px-1 rounded ${isSelected || isLeader ? 'bg-premium-950 text-amber-300' : 'bg-amber-900/60 text-amber-300'}">+50%</span>`;
+                } else if (isRound1ShortOnNextBid) {
+                    statusBadgeHtml = `<span class="text-[8px] font-extrabold uppercase px-1 rounded bg-amber-900/60 text-amber-300">LOW</span>`;
+                }
+
+                const titleAttr = isRound1PurseLocked
+                    ? 'Purse exhausted in Round 1 — Bidding restricted until Round 2 (Unsold Players Auction)'
+                    : (isFull ? 'Squad Full (13/13)' : '');
+
                 return `
-                    <button type="button" onclick="selectManualWinningTeam('${safeId}')" ${isFull ? 'disabled' : ''} class="${isSelected || isLeader ? 'bg-spl-gold text-premium-950 border-white ring-2 ring-spl-gold' : (isFull ? 'bg-premium-950/40 text-gray-500 border-premium-800 cursor-not-allowed' : 'bg-premium-950 hover:bg-premium-800 text-white border-premium-700 hover:border-spl-gold')} border rounded-lg p-1.5 text-left transition flex flex-col justify-between gap-1 cursor-pointer">
+                    <button type="button" onclick="selectManualWinningTeam('${safeId}')" ${isDisabled ? 'disabled' : ''} title="${window.escapeHtml(titleAttr)}" class="${btnStyle} border rounded-lg p-1.5 text-left transition flex flex-col justify-between gap-1">
                         <div class="flex items-center justify-between gap-1 w-full">
                             <span class="font-oswald font-extrabold text-[11px] sm:text-xs uppercase truncate leading-tight">${window.escapeHtml(t.name)}</span>
                             <span class="text-[9px] font-bold flex-shrink-0 ${isSelected || isLeader ? 'text-premium-950' : 'text-blue-300'}">${st.count}/13</span>
                         </div>
-                        <div class="flex items-center justify-between w-full">
-                            <span class="text-[10px] font-bold ${isSelected || isLeader ? 'text-premium-950' : (st.remaining === 0 ? 'text-amber-300' : 'text-green-400')}">₹${st.remaining.toLocaleString('en-IN')}</span>
-                            ${st.remaining === 0 ? `<span class="text-[8px] font-extrabold uppercase px-1 rounded ${isSelected || isLeader ? 'bg-premium-950 text-amber-300' : 'bg-amber-900/60 text-amber-300'}">+50%</span>` : ''}
+                        <div class="flex items-center justify-between w-full gap-1">
+                            <span class="text-[10px] font-bold ${isSelected || isLeader ? 'text-premium-950' : (st.remaining === 0 ? 'text-red-400' : 'text-green-400')}">₹${st.remaining.toLocaleString('en-IN')}</span>
+                            ${statusBadgeHtml}
                         </div>
                     </button>
                 `;
@@ -2288,6 +2419,8 @@
                 return;
             }
 
+            const round = Number(liveState.round || 1);
+
             grid.innerHTML = allTeams.map(t => {
                 const st = getTeamStats(t.id);
                 const pct = Math.min(100, Math.round((st.spent / Math.max(1, st.totalPurse)) * 100));
@@ -2296,15 +2429,22 @@
                     ? `<img src="${t.logo}" class="w-11 h-11 rounded-xl bg-white p-1 object-contain border border-premium-600 flex-shrink-0">`
                     : `<div class="w-11 h-11 rounded-xl bg-premium-800 border border-spl-gold flex items-center justify-center text-spl-gold text-base flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>`;
 
+                const r1LockedTag = (round === 1 && st.remaining === 0 && st.count < 13)
+                    ? `<span class="inline-flex items-center gap-1 bg-spl-red/20 border border-spl-red/60 text-red-300 text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-full"><i class="fa-solid fa-lock"></i> R1 Purse Exhausted</span>`
+                    : '';
+
                 return `
-                    <div onclick="openTeamSquadModal('${safeId}')" class="bg-premium-950 border border-premium-700 hover:border-spl-gold rounded-2xl p-4 cursor-pointer transition shadow-lg flex flex-col justify-between gap-3">
+                    <div onclick="openTeamSquadModal('${safeId}')" class="bg-premium-950 border ${round === 1 && st.remaining === 0 ? 'border-spl-red/70' : 'border-premium-700'} hover:border-spl-gold rounded-2xl p-4 cursor-pointer transition shadow-lg flex flex-col justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                             ${logoHtml}
-                            <div class="min-w-0">
+                            <div class="min-w-0 flex-grow">
                                 <h4 class="font-oswald text-lg font-bold text-white uppercase truncate leading-tight">${window.escapeHtml(t.name)}</h4>
-                                <p class="text-[11px] font-bold mt-0.5 ${st.u19Count >= 1 ? 'text-green-400' : 'text-amber-300'}">
-                                    Squad: ${st.count}/13 • U-19: ${st.u19Count}
-                                </p>
+                                <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                    <p class="text-[11px] font-bold ${st.u19Count >= 1 ? 'text-green-400' : 'text-amber-300'}">
+                                        Squad: ${st.count}/13 • U-19: ${st.u19Count}
+                                    </p>
+                                    ${r1LockedTag}
+                                </div>
                             </div>
                         </div>
 
