@@ -265,7 +265,7 @@
                                     <input type="checkbox" id="admin-instant-bid-toggle" checked class="accent-green-500 w-3 h-3">
                                     <span class="text-green-300 font-bold uppercase text-[10px]">1-Tap Bid</span>
                                 </label>
-                                <select id="admin-bid-step" class="bg-premium-950 border border-spl-gold/50 rounded-md px-1.5 py-0.5 text-spl-gold font-bold text-[11px]">
+                                <select id="admin-bid-step" onchange="renderAdminTeamSelector()" class="bg-premium-950 border border-spl-gold/50 rounded-md px-1.5 py-0.5 text-spl-gold font-bold text-[11px]">
                                     <option value="50">+₹50</option>
                                     <option value="100">+₹100</option>
                                     <option value="200">+₹200</option>
@@ -301,15 +301,15 @@
 
                     <!-- 3. Primary Hammer & Navigation Actions -->
                     <div class="space-y-1.5">
-                        <button type="button" onclick="adminHammerManualSold()" class="w-full bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold text-xl sm:text-2xl uppercase tracking-wider py-2.5 px-4 rounded-xl shadow-[0_0_22px_rgba(22,163,74,0.45)] transition flex items-center justify-center gap-2.5 cursor-pointer">
+                        <button type="button" id="admin-hammer-sold-btn" onclick="adminHammerManualSold()" class="w-full bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold text-xl sm:text-2xl uppercase tracking-wider py-2.5 px-4 rounded-xl shadow-[0_0_22px_rgba(22,163,74,0.45)] transition flex items-center justify-center gap-2.5 cursor-pointer">
                             <i class="fa-solid fa-hammer"></i> <span>HAMMER SOLD!</span>
                         </button>
 
                         <div class="grid grid-cols-3 gap-1.5">
-                            <button type="button" onclick="adminMarkUnsold()" class="bg-spl-red hover:bg-red-700 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer">
+                            <button type="button" id="admin-unsold-btn" onclick="adminMarkUnsold()" class="bg-spl-red hover:bg-red-700 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer">
                                 <i class="fa-solid fa-ban"></i> UNSOLD
                             </button>
-                            <button type="button" onclick="adminUndoLiveBid()" class="bg-amber-600 hover:bg-amber-500 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer" title="Undo Last Live Bid">
+                            <button type="button" id="admin-undo-bid-btn" onclick="adminUndoLiveBid()" class="bg-amber-600 hover:bg-amber-500 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer" title="Undo Last Live Bid">
                                 <i class="fa-solid fa-rotate-left"></i> Undo
                             </button>
                             <button type="button" onclick="adminNextAvailablePlayer()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer">
@@ -565,6 +565,7 @@
         let isAuctioneerAdmin = false;
         let selectedManualTeamId = null;
         let pendingPresentPlayerId = null;
+        let isHammeringSold = false;
         let currentPoolTab = 'AVAILABLE';
         let lastRenderedStreamUrl = '';
         let liveCoverageCollapsed = false;
@@ -583,7 +584,7 @@
             bidHistory: [],
             status: 'IDLE', // 'IDLE' | 'BIDDING' | 'SOLD' | 'UNSOLD'
             showPurseBoard: false,
-            soldPlayers: {}, // { [playerId]: { teamId, teamName, amount, fine, penalty, round, srNo, playerName, skill, dob, soldAt } }
+            soldPlayers: {},
             unsoldPlayerIds: [],
             liveStreamUrl: '',
             liveStreamTitle: 'SPL Season 6 Live Auction Coverage',
@@ -692,7 +693,7 @@
             if (isAuctioneerAdmin && sel) {
                 return parseInt(sel.value || '1', 10) || 1;
             }
-            return parseInt(liveState.round || '1', 10) || 1;
+            return Number(liveState.round || 1);
         }
 
         function normalizePanchayat(val) {
@@ -758,7 +759,6 @@
             return '';
         }
 
-        // Single-document fallback so normal viewers ALWAYS get the active player's real photo
         async function ensureActivePlayerPhotoLoaded(playerId) {
             const pid = String(playerId || '');
             if (!pid || playerPhotoCache.has(pid) || fetchingPhotoIds.has(pid)) return;
@@ -795,7 +795,7 @@
             }
         }
 
-        // --- FIRESTORE DATA LOADERS (MULTI-PAGE PAGINATION FOR ALL 8 FRANCHISES & PLAYERS) ---
+        // --- FIRESTORE DATA LOADERS ---
         async function loadFranchises() {
             const teamMap = new Map();
 
@@ -809,7 +809,6 @@
                 }
             } catch (e) {}
 
-            // 1. Multi-page Firestore REST fetch
             try {
                 const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/artifacts/${myAppId}/public/data/teams`;
                 let pageToken = '';
@@ -838,7 +837,6 @@
                 console.warn('Teams REST fetch warning:', e);
             }
 
-            // 2. Firestore SDK fetch + real-time listener
             if (db) {
                 const teamsCol = collection(db, 'artifacts', myAppId, 'public', 'data', 'teams');
                 try {
@@ -1002,7 +1000,6 @@
                 showPurseBoard: Boolean(incoming.showPurseBoard)
             };
 
-            // Keep admin round dropdown synced with live state when not focused
             const roundSel = document.getElementById('admin-round-select');
             if (roundSel && !roundSel.matches(':focus') && liveState.round) {
                 roundSel.value = String(liveState.round);
@@ -1224,7 +1221,7 @@
             if (pid) await adminPresentPlayer(pid);
         };
 
-        // --- MANUAL LIVE BIDDING & AUCTIONEER CONTROLS ---
+        // --- MANUAL LIVE BIDDING & AUCTIONEER CONTROLS (WITH ROUND 1 PURSE RESTRICTION) ---
         async function recordLiveBidForTeam(teamId, bidAmount) {
             if (!isAuctioneerAdmin) return false;
             if (!liveState.currentPlayerId || liveState.status !== 'BIDDING') {
@@ -1237,15 +1234,15 @@
                 return false;
             }
 
-            // ROUND 1 STRICT PURSE RESTRICTION
             const round = getCurrentRound();
+            // ROUND 1 STRICT PURSE RESTRICTION
             if (round === 1) {
                 if (st.remaining <= 0) {
-                    showNotice(`${st.team.name} has exhausted its ₹${st.totalPurse.toLocaleString('en-IN')} purse! In Round 1, teams with an exhausted purse cannot bid and must wait for Round 2 (Unsold Players Auction).`, 'Round 1 Bidding Restricted');
+                    showNotice(`${st.team.name} has exhausted its ₹${st.totalPurse.toLocaleString('en-IN')} purse! Bidding is restricted in Round 1. They must wait for Round 2 (Unsold Players Auction).`, 'Round 1 Purse Exhausted');
                     return false;
                 }
                 if (bidAmount > st.remaining) {
-                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot bid ₹${bidAmount.toLocaleString('en-IN')}.`, 'Purse Limit Exceeded (Round 1)');
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot bid ₹${bidAmount.toLocaleString('en-IN')}.`, 'Round 1 Purse Limit Exceeded');
                     return false;
                 }
             }
@@ -1261,6 +1258,7 @@
             playBidChime();
             await pushLiveAuctionState({
                 ...liveState,
+                round,
                 currentBid: bidAmount,
                 highestBidderId: st.team.id,
                 highestBidderName: st.team.name || st.team.id,
@@ -1273,9 +1271,12 @@
             const st = getTeamStats(teamId);
             const round = getCurrentRound();
 
-            // ROUND 1 STRICT PURSE RESTRICTION ON TEAM SELECTION
+            if (st.count >= 13) {
+                showNotice(`${st.team.name} already has 13/13 players!`, 'Squad Full');
+                return;
+            }
             if (round === 1 && st.remaining <= 0) {
-                showNotice(`${st.team.name} has exhausted its purse (₹0 left)! Bidding is restricted in Round 1. They must wait for Round 2 (Unsold Players Auction).`, 'Round 1 Purse Exhausted');
+                showNotice(`${st.team.name} has ₹0 purse left! Teams with an exhausted purse cannot bid in Round 1 and must wait for Round 2 (Unsold Players Auction).`, 'Round 1 Purse Exhausted');
                 return;
             }
 
@@ -1287,20 +1288,21 @@
                 const hasLiveBid = Boolean(liveState.highestBidderId);
                 let nextAmt = Number(liveState.basePrice || 200);
                 if (hasLiveBid) {
-                    if (String(liveState.highestBidderId) === String(teamId)) return;
+                    if (String(liveState.highestBidderId) === String(teamId)) {
+                        selectedManualTeamId = teamId;
+                        renderAdminTeamSelector();
+                        updateSelectedTeamHint();
+                        return;
+                    }
                     nextAmt = Number(liveState.currentBid || liveState.basePrice || 200) + step;
                 }
 
-                // Block 1-tap bid in Round 1 if next bid exceeds team's remaining purse
                 if (round === 1 && nextAmt > st.remaining) {
-                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot place a ₹${nextAmt.toLocaleString('en-IN')} bid.`, 'Insufficient Purse (Round 1)');
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} left in Round 1 and cannot bid ₹${nextAmt.toLocaleString('en-IN')}!`, 'Round 1 Purse Limit');
                     return;
                 }
 
                 selectedManualTeamId = teamId;
-                renderAdminTeamSelector();
-                updateSelectedTeamHint();
-
                 const priceInput = document.getElementById('admin-manual-price');
                 if (priceInput) priceInput.value = nextAmt;
                 onManualPriceInput();
@@ -1354,10 +1356,10 @@
             }
             const st = getTeamStats(selectedManualTeamId);
             const round = getCurrentRound();
-            const statusTag = st.remaining === 0
-                ? (round === 1 ? ' • <span class="text-red-400">R1 LOCKED</span>' : ' • <span class="text-amber-300">+50% Fine</span>')
+            const extraTag = st.remaining === 0
+                ? (round === 1 ? ' • <span class="text-red-400">R1 Locked</span>' : ' • <span class="text-amber-300">+50% Fine</span>')
                 : '';
-            hint.innerHTML = `<span class="text-white">${window.escapeHtml(st.team.name || st.team.id)}</span> • Left: <span class="${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</span> (${st.count}/13)${statusTag}`;
+            hint.innerHTML = `<span class="text-white">${window.escapeHtml(st.team.name || st.team.id)}</span> • Left: <span class="${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</span> (${st.count}/13)${extraTag}`;
         }
 
         window.adjustManualPrice = async function(delta) {
@@ -1365,13 +1367,13 @@
             if (!input) return;
             const curr = Math.max(0, parseInt(input.value || '0', 10) || 0);
             const nextVal = Math.max(50, curr + delta);
+
             const round = getCurrentRound();
             const instantToggle = document.getElementById('admin-instant-bid-toggle');
-
-            if (round === 1 && selectedManualTeamId && instantToggle && instantToggle.checked && liveState.currentPlayerId && liveState.status === 'BIDDING') {
+            if (round === 1 && selectedManualTeamId) {
                 const st = getTeamStats(selectedManualTeamId);
                 if (nextVal > st.remaining) {
-                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot raise bid to ₹${nextVal.toLocaleString('en-IN')}.`, 'Purse Limit Exceeded (Round 1)');
+                    showNotice(`${st.team.name} only has ₹${st.remaining.toLocaleString('en-IN')} remaining in Round 1! Cannot raise bid to ₹${nextVal.toLocaleString('en-IN')}.`, 'Round 1 Purse Limit');
                     return;
                 }
             }
@@ -1391,30 +1393,28 @@
             const price = Math.max(0, parseInt(document.getElementById('admin-manual-price')?.value || '0', 10) || 0);
             const teamId = selectedManualTeamId || liveState.highestBidderId;
 
-            if (round === 1 && price > 0 && teamId) {
+            if (price > 0 && teamId) {
                 const st = getTeamStats(teamId);
-                if (st.remaining <= 0 || price > st.remaining) {
+                if (round === 1 && price > st.remaining) {
+                    preview.textContent = `⛔ Round 1 Restricted: ₹${price.toLocaleString('en-IN')} exceeds ${st.team.name}'s remaining purse (₹${st.remaining.toLocaleString('en-IN')}).`;
                     preview.className = 'text-[11px] text-red-400 font-bold';
-                    preview.textContent = `Round 1 Blocked: ₹${price.toLocaleString('en-IN')} exceeds ${st.team.name}'s remaining purse (₹${st.remaining.toLocaleString('en-IN')}). Purse-exhausted teams must wait for Round 2.`;
                     preview.classList.remove('hidden');
                     return;
                 }
-            }
-
-            preview.className = 'text-[11px] text-amber-300 font-semibold';
-            if (price > 0 && teamId) {
                 const { fine, overAmount, round2Fine } = computeSaleFine(teamId, price, round);
                 if (fine > 0) {
                     const reason = overAmount > 0
-                        ? `Purse Exhausted (₹${overAmount.toLocaleString('en-IN')} over ₹8,000 limit)`
+                        ? `Purse Exhausted (₹${overAmount.toLocaleString('en-IN')} over ₹${st.totalPurse.toLocaleString('en-IN')} limit)`
                         : (round2Fine > 0 ? 'Round 2 Unsold Rule' : 'Extra Charge');
                     preview.textContent = `50% Extra Charge (Fine): +₹${fine.toLocaleString('en-IN')} (${reason}) — Actual Sold: ₹${price.toLocaleString('en-IN')}`;
+                    preview.className = 'text-[11px] text-amber-300 font-semibold';
                     preview.classList.remove('hidden');
                     return;
                 }
             } else if (round === 2 && price > 0) {
                 const penalty = Math.round(price * 0.5);
                 preview.textContent = `Round 2 Penalty Active: +₹${penalty.toLocaleString('en-IN')} (50% Organising Committee fee)`;
+                preview.className = 'text-[11px] text-amber-300 font-semibold';
                 preview.classList.remove('hidden');
                 return;
             }
@@ -1425,15 +1425,10 @@
             if (!isAuctioneerAdmin) return;
             const round = getCurrentRound();
             const basePrice = Math.max(50, parseInt(document.getElementById('admin-base-price')?.value || '200', 10) || 200);
-
-            // If switching back to Round 1 and selected team has exhausted purse, deselect it
             if (round === 1 && selectedManualTeamId) {
                 const st = getTeamStats(selectedManualTeamId);
-                if (st.remaining <= 0) {
-                    selectedManualTeamId = null;
-                }
+                if (st.remaining <= 0) selectedManualTeamId = null;
             }
-
             onManualPriceInput();
             await pushLiveAuctionState({
                 ...liveState,
@@ -1523,9 +1518,17 @@
         };
 
         window.adminHammerManualSold = async function() {
-            if (!isAuctioneerAdmin) return;
+            if (!isAuctioneerAdmin || isHammeringSold) return;
             if (!liveState.currentPlayerId) {
                 showNotice('Please present a player on stage first (click "Next SR" or "CALL").', 'No Player on Stage');
+                return;
+            }
+            if (liveState.status === 'SOLD') {
+                showNotice('This player is already SOLD! Please present the next player on stage first.', 'Already Sold');
+                return;
+            }
+            if (liveState.status !== 'BIDDING') {
+                showNotice('Bidding is not active for this player. Present the next player on stage first.', 'Bidding Inactive');
                 return;
             }
 
@@ -1561,42 +1564,54 @@
                 }
             }
 
-            const player = approvedPlayers.find(p => String(p.id) === String(liveState.currentPlayerId)) || liveState.currentPlayerSnapshot || {};
-            const { fine } = computeSaleFine(winningTeamId, soldPrice, round);
+            isHammeringSold = true;
+            updateAdminActionButtons();
 
-            const soldPlayers = { ...(liveState.soldPlayers || {}) };
-            soldPlayers[liveState.currentPlayerId] = {
-                teamId: st.team.id,
-                teamName: st.team.name || st.team.id,
-                amount: soldPrice,
-                fine: fine,
-                penalty: fine,
-                round: round,
-                srNo: player.srNo || '',
-                playerName: player.name || '',
-                skill: player.skill || '',
-                dob: player.dob || '',
-                soldAt: Date.now()
-            };
+            try {
+                const player = approvedPlayers.find(p => String(p.id) === String(liveState.currentPlayerId)) || liveState.currentPlayerSnapshot || {};
+                const { fine } = computeSaleFine(winningTeamId, soldPrice, round);
 
-            const unsoldPlayerIds = (liveState.unsoldPlayerIds || []).filter(id => String(id) !== String(liveState.currentPlayerId));
-            playSoldFanfare();
+                const soldPlayers = { ...(liveState.soldPlayers || {}) };
+                soldPlayers[liveState.currentPlayerId] = {
+                    teamId: st.team.id,
+                    teamName: st.team.name || st.team.id,
+                    amount: soldPrice,
+                    fine: fine,
+                    penalty: fine,
+                    round: round,
+                    srNo: player.srNo || '',
+                    playerName: player.name || '',
+                    skill: player.skill || '',
+                    dob: player.dob || '',
+                    soldAt: Date.now()
+                };
 
-            await pushLiveAuctionState({
-                ...liveState,
-                round,
-                currentBid: soldPrice,
-                highestBidderId: st.team.id,
-                highestBidderName: st.team.name || st.team.id,
-                status: 'SOLD',
-                soldPlayers,
-                unsoldPlayerIds
-            });
+                const unsoldPlayerIds = (liveState.unsoldPlayerIds || []).filter(id => String(id) !== String(liveState.currentPlayerId));
+                playSoldFanfare();
+
+                await pushLiveAuctionState({
+                    ...liveState,
+                    round,
+                    currentBid: soldPrice,
+                    highestBidderId: st.team.id,
+                    highestBidderName: st.team.name || st.team.id,
+                    status: 'SOLD',
+                    soldPlayers,
+                    unsoldPlayerIds
+                });
+            } finally {
+                isHammeringSold = false;
+                updateAdminActionButtons();
+            }
         };
 
         window.adminMarkUnsold = async function() {
             if (!isAuctioneerAdmin || !liveState.currentPlayerId) {
                 showNotice('Please present a player on stage first.', 'No Player on Stage');
+                return;
+            }
+            if (liveState.status !== 'BIDDING') {
+                showNotice('Only an active player currently on the block can be marked UNSOLD.', 'Action Locked');
                 return;
             }
             const set = new Set(liveState.unsoldPlayerIds || []);
@@ -1793,7 +1808,6 @@
                 adminPill.className = 'text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded bg-spl-red text-white border border-white/30 animate-pulse';
             }
 
-            // Hide embedded live video player when logged in as Admin
             if (isAuctioneerAdmin) {
                 section?.classList.add('hidden');
                 navBtn?.classList.add('hidden');
@@ -1849,7 +1863,7 @@
             URL.revokeObjectURL(url);
         };
 
-        // --- SQUAD INSPECTOR MODAL (SHOWS ACTUAL SOLD & FINE IN LAST COLUMN) ---
+        // --- SQUAD INSPECTOR MODAL ---
         window.openTeamSquadModal = function(teamId) {
             const st = getTeamStats(teamId);
             document.getElementById('squad-modal-title').textContent = `${st.team.name || st.team.id}`;
@@ -1916,6 +1930,48 @@
             renderArenaPoolGrid();
         };
 
+        // --- DISABLE HAMMER SOLD / UNSOLD / UNDO UNTIL NEXT PLAYER IS ON STAGE ---
+        function updateAdminActionButtons() {
+            const hammerBtn = document.getElementById('admin-hammer-sold-btn');
+            const unsoldBtn = document.getElementById('admin-unsold-btn');
+            const undoBtn = document.getElementById('admin-undo-bid-btn');
+
+            const isBiddingActive = Boolean(liveState.currentPlayerId) && liveState.status === 'BIDDING';
+            const isSold = liveState.status === 'SOLD';
+            const isUnsold = liveState.status === 'UNSOLD';
+
+            if (hammerBtn) {
+                const disableHammer = !isBiddingActive || isHammeringSold;
+                hammerBtn.disabled = disableHammer;
+                if (disableHammer) {
+                    hammerBtn.className = 'w-full bg-gradient-to-r from-gray-700 to-gray-800 text-gray-400 border border-gray-600 font-oswald font-bold text-xl sm:text-2xl uppercase tracking-wider py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2.5 opacity-60 cursor-not-allowed';
+                    hammerBtn.innerHTML = isSold
+                        ? '<i class="fa-solid fa-circle-check text-green-400"></i> <span>SOLD — CALL NEXT PLAYER</span>'
+                        : (isUnsold
+                            ? '<i class="fa-solid fa-ban text-red-400"></i> <span>UNSOLD — CALL NEXT PLAYER</span>'
+                            : '<i class="fa-solid fa-hammer"></i> <span>HAMMER SOLD!</span>');
+                } else {
+                    hammerBtn.className = 'w-full bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold text-xl sm:text-2xl uppercase tracking-wider py-2.5 px-4 rounded-xl shadow-[0_0_22px_rgba(22,163,74,0.45)] transition flex items-center justify-center gap-2.5 cursor-pointer';
+                    hammerBtn.innerHTML = '<i class="fa-solid fa-hammer"></i> <span>HAMMER SOLD!</span>';
+                }
+            }
+
+            if (unsoldBtn) {
+                unsoldBtn.disabled = !isBiddingActive;
+                unsoldBtn.className = !isBiddingActive
+                    ? 'bg-gray-800 text-gray-500 border border-gray-700 font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg transition flex items-center justify-center gap-1 opacity-55 cursor-not-allowed'
+                    : 'bg-spl-red hover:bg-red-700 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer';
+            }
+
+            if (undoBtn) {
+                const disableUndo = !isBiddingActive || !(liveState.bidHistory && liveState.bidHistory.length > 0);
+                undoBtn.disabled = disableUndo;
+                undoBtn.className = disableUndo
+                    ? 'bg-gray-800 text-gray-500 border border-gray-700 font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg transition flex items-center justify-center gap-1 opacity-55 cursor-not-allowed'
+                    : 'bg-amber-600 hover:bg-amber-500 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer';
+            }
+        }
+
         // --- MASTER RENDER FUNCTIONS ---
         function renderAll() {
             document.getElementById('nav-admin-login-btn')?.classList.toggle('hidden', isAuctioneerAdmin);
@@ -1924,7 +1980,6 @@
             document.getElementById('admin-manual-console')?.classList.toggle('hidden', !isAuctioneerAdmin);
             document.getElementById('admin-live-stream-panel')?.classList.toggle('hidden', !isAuctioneerAdmin);
 
-            // Compact Side-by-Side Cockpit for Auctioneer Admin (md+ 768px+) vs Full-Width Big Screen for Viewers
             const mainEl = document.getElementById('main-arena-container');
             const splitWrap = document.getElementById('stage-admin-split-wrapper');
             const heroStage = document.getElementById('hero-presentation-stage');
@@ -1964,6 +2019,7 @@
                 renderAdminTeamSelector();
                 updateSelectedTeamHint();
                 onManualPriceInput();
+                updateAdminActionButtons();
             }
             renderFranchiseStandings();
             renderArenaPoolGrid();
@@ -1985,7 +2041,6 @@
             const content = document.getElementById('highest-sold-content');
             if (!section || !content) return;
 
-            // Keep Admin Auctioneer screen compact so Player Card + Hammer Controls fit on 1 page
             if (isAuctioneerAdmin) {
                 section.classList.add('hidden');
                 return;
@@ -2145,7 +2200,6 @@
             const leaderName = leaderTeamObj?.name || liveState.highestBidderName || '';
             const recentBids = Array.isArray(liveState.bidHistory) ? liveState.bidHistory.slice(0, 6) : [];
 
-            // SOLD / UNSOLD Stamp directly ON the Player Photo
             let photoStampHtml = '';
             if (isSold) {
                 photoStampHtml = `
@@ -2249,7 +2303,6 @@
             }
 
             if (isAuctioneerAdmin) {
-                // Compact Single-Screen Player Card for Admin Side-by-Side Cockpit
                 display.innerHTML = `
                     <div class="w-full space-y-3 fade-slide-up">
                         <div class="flex items-center gap-3.5">
@@ -2288,10 +2341,8 @@
                 return;
             }
 
-            // Full-Width Big Screen Broadcast Layout for Normal Viewers / TV / Projector / Mobile
             display.innerHTML = `
                 <div class="w-full flex flex-col lg:flex-row items-center gap-3 sm:gap-7 lg:gap-10 fade-slide-up">
-                    <!-- Player Portrait (Compact 176px on mobile so full card fits 1 screen; Giant 400px on TV/Projector) -->
                     <div class="relative flex-shrink-0">
                         <div class="relative w-44 h-44 sm:w-96 sm:h-96 lg:w-[400px] lg:h-[400px] rounded-2xl sm:rounded-3xl overflow-hidden border-4 ${isSold ? 'border-green-400' : (isUnsold ? 'border-spl-red' : (u19 ? 'border-orange-400' : 'border-spl-gold'))} shadow-[0_0_45px_rgba(244,176,54,0.42)] bg-premium-900">
                             <img src="${playerPhoto || 'https://placehold.co/500x500/16294D/F4B036?text=SPL'}" alt="${window.escapeHtml(player.name)}" onerror="this.onerror=null;this.src='https://placehold.co/500x500/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top ${isUnsold ? 'grayscale opacity-75' : ''}">
@@ -2300,9 +2351,7 @@
                         ${u19 ? `<div class="absolute -top-2.5 -left-2.5 z-40 bg-gradient-to-r from-orange-500 to-spl-red text-white font-oswald font-extrabold text-xs sm:text-base uppercase px-3 sm:px-4 py-0.5 sm:py-1 rounded-full shadow-xl border-2 border-white">★ U-19 STAR</div>` : ''}
                     </div>
 
-                    <!-- Player Details & Live Bid -->
                     <div class="flex-grow text-center lg:text-left space-y-2 sm:space-y-4 min-w-0 w-full">
-                        <!-- Highlighted Skill Banner -->
                         <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-3">
                             <span class="bg-gradient-to-r from-spl-red via-red-600 to-orange-500 text-white font-oswald font-extrabold text-xl sm:text-4xl lg:text-[42px] uppercase px-4 sm:px-7 py-1 sm:py-2 rounded-xl sm:rounded-2xl shadow-[0_0_24px_rgba(225,45,57,0.55)] border-2 border-spl-gold/80 tracking-wider leading-tight">
                                 <i class="fa-solid fa-baseball-bat-ball mr-1.5 sm:mr-2.5"></i> ${window.escapeHtml(player.skill || 'Player')}
