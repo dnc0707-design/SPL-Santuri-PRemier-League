@@ -127,6 +127,11 @@
                     <i class="fa-solid fa-video"></i> <span class="hidden md:inline">Watch Live</span>
                 </button>
 
+                <!-- Purse & Squads Button (Enabled for All Normal Users & Franchises) -->
+                <button type="button" id="nav-purse-btn" onclick="openLocalPurseBoard()" class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg border border-blue-400/70 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg cursor-pointer" title="Check All Teams Balance, Money Left & Players List">
+                    <i class="fa-solid fa-wallet text-spl-gold"></i> <span>Purse</span>
+                </button>
+
                 <!-- Projector / Big Screen Toggle -->
                 <button type="button" id="projector-mode-btn" onclick="toggleProjectorMode()" class="bg-premium-800 hover:bg-premium-700 text-blue-300 hover:text-white px-3 py-2 rounded-lg border border-premium-600 text-xs font-bold uppercase transition flex items-center gap-1.5 cursor-pointer" title="Toggle Big Screen / Projector Focus Mode">
                     <i class="fa-solid fa-tv"></i> <span class="hidden md:inline">Big Screen</span>
@@ -305,6 +310,10 @@
                             <i class="fa-solid fa-hammer"></i> <span>HAMMER SOLD!</span>
                         </button>
 
+                        <button type="button" id="admin-revoke-sale-btn" onclick="adminRevokeCurrentSale()" class="hidden w-full bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-oswald font-bold text-base sm:text-lg uppercase tracking-wider py-2 px-4 rounded-xl border border-amber-300/60 shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i> <span>Revoke Sale (Clerical Error) — Re-Open Bid</span>
+                        </button>
+
                         <div class="grid grid-cols-3 gap-1.5">
                             <button type="button" id="admin-unsold-btn" onclick="adminMarkUnsold()" class="bg-spl-red hover:bg-red-700 text-white font-oswald font-bold text-sm sm:text-base uppercase tracking-wider py-2 px-2 rounded-lg shadow transition flex items-center justify-center gap-1 cursor-pointer">
                                 <i class="fa-solid fa-ban"></i> UNSOLD
@@ -432,22 +441,30 @@
         <p>&copy; 2026 Santuri Premier League (SPL) • Official Season 6 Manual Mega Auction Broadcast System</p>
     </footer>
 
-    <!-- Broadcast Franchise Balance & Purse Alert Board (Synced to All Screens when Auctioneer toggles it) -->
-    <div id="purse-alert-board-modal" class="hidden fixed inset-0 z-[240] bg-premium-950/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-        <div class="bg-gradient-to-b from-premium-900 to-premium-950 border-2 border-spl-gold rounded-3xl max-w-6xl w-full p-4 sm:p-7 shadow-[0_0_60px_rgba(244,176,54,0.35)] my-auto space-y-4">
+    <!-- Broadcast / User-Accessible Franchise Balance, Money Left & Players Board -->
+    <div id="purse-alert-board-modal" class="hidden fixed inset-0 z-[240] bg-premium-950/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onclick="handlePurseBoardBackdropClick(event)">
+        <div class="bg-gradient-to-b from-premium-900 to-premium-950 border-2 border-spl-gold rounded-3xl max-w-6xl w-full p-4 sm:p-7 shadow-[0_0_60px_rgba(244,176,54,0.35)] my-auto space-y-4 max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b-2 border-spl-gold/50">
                 <div class="flex items-center gap-3">
-                    <span class="w-11 h-11 rounded-2xl bg-spl-gold text-premium-950 flex items-center justify-center text-xl shadow-lg">
+                    <span class="w-11 h-11 rounded-2xl bg-spl-gold text-premium-950 flex items-center justify-center text-xl shadow-lg flex-shrink-0">
                         <i class="fa-solid fa-wallet"></i>
                     </span>
                     <div>
-                        <span class="inline-block bg-spl-red text-white text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">LIVE AUCTION ALERT BOARD</span>
+                        <span id="purse-board-mode-badge" class="inline-block bg-spl-red text-white text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">LIVE AUCTION PURSE &amp; SQUADS</span>
                         <h3 class="font-oswald text-2xl sm:text-4xl font-extrabold uppercase text-white leading-tight">Franchise Balance &amp; Purse Status</h3>
                     </div>
                 </div>
-                <button type="button" id="purse-board-close-btn" onclick="adminTogglePurseBoard(false)" class="hidden bg-spl-red hover:bg-red-700 text-white font-oswald font-bold uppercase text-sm tracking-wider px-5 py-2.5 rounded-xl shadow-lg transition cursor-pointer">
-                    <i class="fa-solid fa-xmark mr-1.5"></i> Close Alert Board
+                <button type="button" id="purse-board-close-btn" onclick="handleClosePurseBoard()" class="bg-spl-red hover:bg-red-700 text-white font-oswald font-bold uppercase text-sm tracking-wider px-5 py-2.5 rounded-xl shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1.5"></i> Close
                 </button>
+            </div>
+
+            <!-- Team Filter Bar (View All Teams or Select Required Franchise) -->
+            <div class="space-y-1.5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-gray-300">
+                    <i class="fa-solid fa-filter text-spl-gold mr-1"></i> Select Required Team or View All Teams:
+                </p>
+                <div id="purse-board-team-filters" class="flex flex-wrap gap-1.5"></div>
             </div>
 
             <div class="overflow-x-auto rounded-2xl border border-premium-700">
@@ -458,13 +475,17 @@
                             <th class="py-3 px-3 sm:px-4">Franchise Name</th>
                             <th class="py-3 px-3 sm:px-4 text-center">Squad</th>
                             <th class="py-3 px-3 sm:px-4 text-right">Actual Spent</th>
-                            <th class="py-3 px-3 sm:px-4 text-right">Purse Left</th>
+                            <th class="py-3 px-3 sm:px-4 text-right text-green-300 font-extrabold">Money Left</th>
                             <th class="py-3 px-3 sm:px-4 text-right text-amber-300">Fine (50% Extra)</th>
+                            <th class="py-3 px-3 sm:px-4 text-center">Players</th>
                         </tr>
                     </thead>
                     <tbody id="purse-alert-board-tbody" class="divide-y divide-premium-800 text-sm sm:text-base"></tbody>
                 </table>
             </div>
+
+            <!-- Bought Players List Section (Filtered by Selected Team or Grouped for All Teams) -->
+            <div id="purse-board-players-section" class="space-y-3 pt-1"></div>
 
             <p class="text-[11px] sm:text-xs text-gray-300 text-center bg-premium-950/80 border border-amber-500/40 rounded-xl px-4 py-2">
                 <i class="fa-solid fa-circle-info text-spl-gold mr-1"></i> Rule: Franchises that exhaust their ₹8,000 purse in <strong>Round 1</strong> cannot bid further in Round 1 and must wait for <strong>Round 2 (Unsold Players Auction)</strong>, where every purchase incurs a <strong class="text-amber-300">50% Extra Charge (Fine)</strong>.
@@ -566,6 +587,8 @@
         let selectedManualTeamId = null;
         let pendingPresentPlayerId = null;
         let isHammeringSold = false;
+        let localPurseBoardOpen = false;
+        let purseBoardSelectedTeamId = 'ALL';
         let currentPoolTab = 'AVAILABLE';
         let lastRenderedStreamUrl = '';
         let liveCoverageCollapsed = false;
@@ -1000,13 +1023,13 @@
                 showPurseBoard: Boolean(incoming.showPurseBoard)
             };
 
+            if (liveState.currentPlayerSnapshot && liveState.currentPlayerSnapshot.id && liveState.currentPlayerSnapshot.photo) {
+                playerPhotoCache.set(String(liveState.currentPlayerSnapshot.id), liveState.currentPlayerSnapshot.photo);
+            }
+
             const roundSel = document.getElementById('admin-round-select');
             if (roundSel && !roundSel.matches(':focus') && liveState.round) {
                 roundSel.value = String(liveState.round);
-            }
-
-            if (liveState.currentPlayerSnapshot && liveState.currentPlayerSnapshot.id && liveState.currentPlayerSnapshot.photo) {
-                playerPhotoCache.set(String(liveState.currentPlayerSnapshot.id), liveState.currentPlayerSnapshot.photo);
             }
 
             if (liveState.status === 'SOLD' && (prevStatus !== 'SOLD' || prevPlayer !== liveState.currentPlayerId)) {
@@ -1103,10 +1126,43 @@
             renderAll();
         };
 
-        // --- BALANCE & PURSE ALERT BOARD TOGGLE ---
+        // --- BALANCE & PURSE ALERT BOARD TOGGLE (ADMIN BROADCAST + NORMAL USER VIEW) ---
+        window.openLocalPurseBoard = function(teamId = 'ALL') {
+            localPurseBoardOpen = true;
+            purseBoardSelectedTeamId = teamId || 'ALL';
+            renderPurseAlertBoard();
+        };
+
+        window.selectPurseBoardTeam = function(teamId) {
+            purseBoardSelectedTeamId = teamId || 'ALL';
+            renderPurseAlertBoard();
+        };
+
+        window.handleClosePurseBoard = async function() {
+            if (isAuctioneerAdmin && liveState.showPurseBoard) {
+                localPurseBoardOpen = false;
+                await adminTogglePurseBoard(false);
+                return;
+            }
+            localPurseBoardOpen = false;
+            renderPurseAlertBoard();
+        };
+
+        window.handlePurseBoardBackdropClick = function(e) {
+            if (e && e.target && e.target.id === 'purse-alert-board-modal') {
+                if (localPurseBoardOpen && !liveState.showPurseBoard) {
+                    localPurseBoardOpen = false;
+                    renderPurseAlertBoard();
+                } else if (isAuctioneerAdmin && liveState.showPurseBoard) {
+                    adminTogglePurseBoard(false);
+                }
+            }
+        };
+
         window.adminTogglePurseBoard = async function(forceState) {
             if (!isAuctioneerAdmin) return;
             const nextShow = typeof forceState === 'boolean' ? forceState : !liveState.showPurseBoard;
+            if (!nextShow) localPurseBoardOpen = false;
             await pushLiveAuctionState({
                 ...liveState,
                 showPurseBoard: nextShow
@@ -1116,6 +1172,9 @@
         function renderPurseAlertBoard() {
             const modal = document.getElementById('purse-alert-board-modal');
             const tbody = document.getElementById('purse-alert-board-tbody');
+            const filtersWrap = document.getElementById('purse-board-team-filters');
+            const playersSection = document.getElementById('purse-board-players-section');
+            const modeBadge = document.getElementById('purse-board-mode-badge');
             const closeBtn = document.getElementById('purse-board-close-btn');
             const adminBtn = document.getElementById('admin-purse-board-btn');
 
@@ -1129,33 +1188,86 @@
                 }
             }
 
-            if (!liveState.showPurseBoard) {
+            const shouldShow = Boolean(liveState.showPurseBoard) || Boolean(localPurseBoardOpen);
+            if (!shouldShow) {
                 modal?.classList.add('hidden');
                 return;
             }
 
             modal?.classList.remove('hidden');
-            closeBtn?.classList.toggle('hidden', !isAuctioneerAdmin);
+
+            if (modeBadge) {
+                if (liveState.showPurseBoard) {
+                    modeBadge.textContent = 'LIVE BROADCAST ALERT BOARD';
+                    modeBadge.className = 'inline-block bg-spl-red text-white text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded';
+                } else {
+                    modeBadge.textContent = 'FRANCHISE PURSE & PLAYERS VIEWER';
+                    modeBadge.className = 'inline-block bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded';
+                }
+            }
+
+            if (closeBtn) {
+                const canClose = localPurseBoardOpen || isAuctioneerAdmin;
+                closeBtn.classList.toggle('hidden', !canClose);
+                closeBtn.innerHTML = (isAuctioneerAdmin && liveState.showPurseBoard)
+                    ? '<i class="fa-solid fa-xmark mr-1.5"></i> Close Alert Board'
+                    : '<i class="fa-solid fa-xmark mr-1.5"></i> Close';
+            }
 
             if (!tbody) return;
             if (!allTeams || allTeams.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-gray-400">Loading franchises...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400">Loading franchises...</td></tr>`;
+                if (filtersWrap) filtersWrap.innerHTML = '';
+                if (playersSection) playersSection.innerHTML = '';
                 return;
             }
 
-            tbody.innerHTML = allTeams.map((t, idx) => {
+            if (purseBoardSelectedTeamId !== 'ALL' && !allTeams.some(t => String(t.id) === String(purseBoardSelectedTeamId))) {
+                purseBoardSelectedTeamId = 'ALL';
+            }
+
+            // Render Team Filter Buttons
+            if (filtersWrap) {
+                const allActive = purseBoardSelectedTeamId === 'ALL';
+                const allBtn = `
+                    <button type="button" onclick="selectPurseBoardTeam('ALL')" class="${allActive ? 'bg-spl-gold text-premium-950 border-white shadow-md' : 'bg-premium-950 hover:bg-premium-800 text-gray-200 border-premium-700'} border font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        All Teams (${allTeams.length})
+                    </button>
+                `;
+                const teamBtns = allTeams.map(t => {
+                    const active = String(purseBoardSelectedTeamId) === String(t.id);
+                    const safeId = window.escapeHtml(t.id);
+                    return `
+                        <button type="button" onclick="selectPurseBoardTeam('${safeId}')" class="${active ? 'bg-spl-gold text-premium-950 border-white shadow-md' : 'bg-premium-950 hover:bg-premium-800 text-gray-200 border-premium-700'} border font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            ${window.escapeHtml(t.name)}
+                        </button>
+                    `;
+                }).join('');
+                filtersWrap.innerHTML = allBtn + teamBtns;
+            }
+
+            const displayedTeams = purseBoardSelectedTeamId === 'ALL'
+                ? allTeams
+                : allTeams.filter(t => String(t.id) === String(purseBoardSelectedTeamId));
+
+            tbody.innerHTML = displayedTeams.map((t, idx) => {
                 const st = getTeamStats(t.id);
+                const safeId = window.escapeHtml(t.id);
+                const isSelected = String(purseBoardSelectedTeamId) === String(t.id);
                 const logoHtml = t.logo
                     ? `<img src="${t.logo}" class="w-9 h-9 rounded-lg bg-white p-0.5 object-contain border border-premium-600 flex-shrink-0">`
                     : `<div class="w-9 h-9 rounded-lg bg-premium-800 border border-spl-gold flex items-center justify-center text-spl-gold text-xs flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>`;
 
                 return `
-                    <tr class="hover:bg-premium-800/60 transition">
+                    <tr onclick="selectPurseBoardTeam('${isSelected ? 'ALL' : safeId}')" class="hover:bg-premium-800/60 transition cursor-pointer ${isSelected ? 'bg-premium-800/50' : ''}">
                         <td class="py-3 px-3 sm:px-4 font-oswald font-bold text-spl-gold">${idx + 1}</td>
                         <td class="py-3 px-3 sm:px-4">
                             <div class="flex items-center gap-2.5">
                                 ${logoHtml}
-                                <span class="font-oswald font-bold text-white text-base sm:text-xl uppercase">${window.escapeHtml(t.name)}</span>
+                                <div class="min-w-0">
+                                    <span class="font-oswald font-bold text-white text-base sm:text-xl uppercase block leading-tight">${window.escapeHtml(t.name)}</span>
+                                    <span class="text-[10px] font-bold ${st.u19Count >= 1 ? 'text-green-400' : 'text-amber-300'}">U-19: ${st.u19Count}</span>
+                                </div>
                             </div>
                         </td>
                         <td class="py-3 px-3 sm:px-4 text-center">
@@ -1164,15 +1276,68 @@
                         <td class="py-3 px-3 sm:px-4 text-right font-oswald font-bold text-white text-base sm:text-lg">
                             ₹${st.spent.toLocaleString('en-IN')}
                         </td>
-                        <td class="py-3 px-3 sm:px-4 text-right font-russo text-lg sm:text-2xl ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">
-                            ₹${st.remaining.toLocaleString('en-IN')}
+                        <td class="py-3 px-3 sm:px-4 text-right">
+                            <strong class="font-extrabold text-xl sm:text-3xl tracking-wide ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'} drop-shadow-[0_0_10px_rgba(74,222,128,0.25)]">₹${st.remaining.toLocaleString('en-IN')}</strong>
                         </td>
                         <td class="py-3 px-3 sm:px-4 text-right font-oswald font-bold text-base sm:text-xl ${st.totalFine > 0 ? 'text-amber-300' : 'text-gray-500'}">
                             ₹${st.totalFine.toLocaleString('en-IN')}
                         </td>
+                        <td class="py-3 px-3 sm:px-4 text-center">
+                            <button type="button" onclick="event.stopPropagation(); selectPurseBoardTeam('${isSelected ? 'ALL' : safeId}')" class="${isSelected ? 'bg-spl-gold text-premium-950' : 'bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950'} font-oswald font-bold uppercase text-xs px-2.5 py-1 rounded-lg border border-spl-gold/50 transition cursor-pointer">
+                                ${isSelected ? 'Showing' : `List (${st.count})`}
+                            </button>
+                        </td>
                     </tr>
                 `;
             }).join('');
+
+            // Render Players List Panel (Shows Selected Team's Players or All Teams' Players)
+            if (playersSection) {
+                playersSection.innerHTML = displayedTeams.map(t => {
+                    const st = getTeamStats(t.id);
+                    const playersHtml = st.boughtEntries.length === 0
+                        ? `<p class="text-xs text-gray-400 italic py-2">No players bought yet by ${window.escapeHtml(t.name)}.</p>`
+                        : `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                ${st.boughtEntries.map(([pid, info], pIdx) => {
+                                    const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
+                                    const fineAmt = Number(info.fine ?? info.penalty) || 0;
+                                    return `
+                                        <div class="bg-premium-950 border border-premium-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="text-[10px] font-extrabold text-spl-gold">${pIdx + 1}. ${window.escapeHtml(info.srNo || pl.srNo || '')}</span>
+                                                    ${isU19Player(pl) ? '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 rounded uppercase">U-19</span>' : ''}
+                                                </div>
+                                                <p class="font-oswald font-bold text-white text-sm uppercase truncate">${window.escapeHtml(info.playerName || pl.name || '')}</p>
+                                                <p class="text-[10px] text-gray-400 truncate">${window.escapeHtml(info.skill || pl.skill || '')}</p>
+                                            </div>
+                                            <div class="text-right flex-shrink-0">
+                                                <p class="font-oswald font-bold text-green-400 text-sm">₹${Number(info.amount || 0).toLocaleString('en-IN')}</p>
+                                                ${fineAmt > 0 ? `<p class="text-[9px] text-amber-300 font-bold">+₹${fineAmt} Fine</p>` : ''}
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `;
+
+                    return `
+                        <div class="bg-premium-950/75 border border-premium-700 rounded-2xl p-3.5 sm:p-4 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-oswald font-bold text-lg sm:text-xl uppercase text-spl-gold">${window.escapeHtml(t.name)}</span>
+                                    <span class="bg-premium-800 text-blue-200 border border-premium-600 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Players: ${st.count}/13</span>
+                                </div>
+                                <div class="text-xs sm:text-sm text-gray-300">
+                                    Money Left: <strong class="font-extrabold text-base sm:text-lg ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</strong>
+                                </div>
+                            </div>
+                            ${playersHtml}
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
         // --- CONFIRM PLAYER BEFORE PRESENTING MODAL ---
@@ -1629,6 +1794,41 @@
             });
         };
 
+        window.adminRevokeCurrentSale = function() {
+            if (!isAuctioneerAdmin || !liveState.currentPlayerId || liveState.status !== 'SOLD') return;
+            const pid = liveState.currentPlayerId;
+            const soldInfo = (liveState.soldPlayers || {})[pid];
+            const player = approvedPlayers.find(p => String(p.id) === String(pid)) || liveState.currentPlayerSnapshot || {};
+            const pName = soldInfo?.playerName || player.name || 'this player';
+            const pSr = soldInfo?.srNo || player.srNo || '';
+            const tName = soldInfo?.teamName || liveState.highestBidderName || 'the franchise';
+            const amt = Number(soldInfo?.amount ?? liveState.currentBid ?? 0);
+
+            showConfirmDialog(
+                `Revoke the sale of ${pName}${pSr ? ` (${pSr})` : ''} to ${tName} for ₹${amt.toLocaleString('en-IN')}?\n\nThis will refund ${tName}'s purse and re-open live bidding for this player on stage.`,
+                async () => {
+                    const soldPlayers = { ...(liveState.soldPlayers || {}) };
+                    delete soldPlayers[pid];
+
+                    const restoredBid = Number(liveState.currentBid || liveState.basePrice || 200);
+                    selectedManualTeamId = liveState.highestBidderId || null;
+                    const priceInput = document.getElementById('admin-manual-price');
+                    if (priceInput) priceInput.value = restoredBid;
+
+                    playTone(440, 0.14, 'sine', 0.16);
+                    await pushLiveAuctionState({
+                        ...liveState,
+                        status: 'BIDDING',
+                        currentBid: restoredBid,
+                        soldPlayers
+                    });
+                    onManualPriceInput();
+                    showNotice(`Sale revoked! ${tName}'s purse has been refunded and live bidding is re-opened for ${pName}. You can now correct the team/price or click Undo.`, 'Sale Revoked');
+                },
+                'Revoke Sale (Clerical Error)'
+            );
+        };
+
         window.adminClearStage = async function() {
             if (!isAuctioneerAdmin) return;
             selectedManualTeamId = null;
@@ -1933,12 +2133,17 @@
         // --- DISABLE HAMMER SOLD / UNSOLD / UNDO UNTIL NEXT PLAYER IS ON STAGE ---
         function updateAdminActionButtons() {
             const hammerBtn = document.getElementById('admin-hammer-sold-btn');
+            const revokeBtn = document.getElementById('admin-revoke-sale-btn');
             const unsoldBtn = document.getElementById('admin-unsold-btn');
             const undoBtn = document.getElementById('admin-undo-bid-btn');
 
             const isBiddingActive = Boolean(liveState.currentPlayerId) && liveState.status === 'BIDDING';
-            const isSold = liveState.status === 'SOLD';
-            const isUnsold = liveState.status === 'UNSOLD';
+            const isSold = Boolean(liveState.currentPlayerId) && liveState.status === 'SOLD';
+            const isUnsold = Boolean(liveState.currentPlayerId) && liveState.status === 'UNSOLD';
+
+            if (revokeBtn) {
+                revokeBtn.classList.toggle('hidden', !isSold);
+            }
 
             if (hammerBtn) {
                 const disableHammer = !isBiddingActive || isHammeringSold;
@@ -2238,9 +2443,14 @@
                             </div>
                         </div>
                         ${isAuctioneerAdmin ? `
-                            <button type="button" onclick="adminNextAvailablePlayer()" class="w-full bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-extrabold text-base uppercase tracking-wider px-4 py-2 rounded-xl shadow-lg transition cursor-pointer">
-                                <i class="fa-solid fa-forward-step mr-1.5"></i> Present Next Player
-                            </button>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="adminRevokeCurrentSale()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-oswald font-extrabold text-sm sm:text-base uppercase tracking-wider px-3 py-2 rounded-xl shadow-lg transition cursor-pointer">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i> Revoke Sale
+                                </button>
+                                <button type="button" onclick="adminNextAvailablePlayer()" class="w-full bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-extrabold text-sm sm:text-base uppercase tracking-wider px-3 py-2 rounded-xl shadow-lg transition cursor-pointer">
+                                    <i class="fa-solid fa-forward-step mr-1"></i> Next Player
+                                </button>
+                            </div>
                         ` : ''}
                     </div>
                 `;
