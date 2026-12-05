@@ -97,6 +97,72 @@
                 radial-gradient(circle at 82% 82%, rgba(37, 99, 235, 0.22), transparent 52%),
                 linear-gradient(135deg, #0E1D3B 0%, #060C1A 100%);
         }
+
+        /* Portrait Full-Occupancy Print / PDF Styles for Available Players List */
+        @page {
+            size: A4 portrait;
+            margin: 3mm;
+        }
+        .portrait-sheet-grid-6 {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 1.5mm;
+            width: 100%;
+        }
+        .portrait-sheet-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2.5mm;
+            width: 100%;
+        }
+        .portrait-sheet-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 3mm;
+            width: 100%;
+        }
+        .portrait-player-card {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        @media print {
+            body.printing-available-list > *:not(#available-list-print-modal) {
+                display: none !important;
+            }
+            body.printing-available-list {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.printing-available-list #available-list-print-modal {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-available-list #available-list-toolbar {
+                display: none !important;
+            }
+            body.printing-available-list #available-list-sheet-wrap {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            body.printing-available-list #available-list-sheet {
+                padding: 0 !important;
+                width: 100% !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
     </style>
 </head>
 <body class="font-inter bg-premium-950 text-white min-h-screen flex flex-col selection:bg-spl-gold selection:text-premium-950">
@@ -402,7 +468,12 @@
                     <button type="button" onclick="setPoolTab('SOLD')" id="pool-tab-SOLD" class="px-4 py-2 rounded-lg font-oswald font-bold uppercase text-sm bg-premium-800 text-gray-300 hover:text-white cursor-pointer">Sold Players</button>
                     <button type="button" onclick="setPoolTab('UNSOLD')" id="pool-tab-UNSOLD" class="px-4 py-2 rounded-lg font-oswald font-bold uppercase text-sm bg-premium-800 text-gray-300 hover:text-white cursor-pointer">Unsold (Round 2)</button>
                 </div>
-                <input type="text" id="arena-pool-search" oninput="renderArenaPoolGrid()" placeholder="Search Name / SR / Village..." class="w-full sm:w-64 bg-premium-950 border border-premium-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <button type="button" onclick="openAvailablePlayersDownload()" class="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-2 rounded-lg border border-green-400/60 shadow-lg transition flex items-center gap-1.5 cursor-pointer" title="Download Portrait A4 Sheet of Available Players with Photos">
+                        <i class="fa-solid fa-file-arrow-down"></i> <span>Download Available List (Portrait)</span>
+                    </button>
+                    <input type="text" id="arena-pool-search" oninput="renderArenaPoolGrid()" placeholder="Search Name / SR / Village..." class="flex-grow sm:w-64 bg-premium-950 border border-premium-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                </div>
             </div>
 
             <div id="arena-pool-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
@@ -550,6 +621,47 @@
                 </button>
             </div>
             <div id="squad-modal-body" class="py-4 overflow-y-auto space-y-2.5 flex-grow"></div>
+        </div>
+    </div>
+
+    <!-- Portrait Full-Occupancy Available Players Download / PDF Modal -->
+    <div id="available-list-print-modal" class="hidden fixed inset-0 z-[275] bg-premium-950/95 backdrop-blur-md flex flex-col items-center justify-start p-2 sm:p-4 overflow-y-auto" onclick="closeAvailablePlayersDownload()">
+        <div id="available-list-sheet-wrap" class="bg-white text-slate-900 border-2 border-spl-gold rounded-2xl w-full max-w-[215mm] shadow-2xl overflow-hidden flex flex-col my-2" onclick="event.stopPropagation()">
+            <!-- Top Control Toolbar (Hidden automatically during Print / Save as PDF) -->
+            <div id="available-list-toolbar" class="bg-premium-950 text-white px-4 py-3 border-b-2 border-spl-gold flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-spl-gold text-premium-950 flex items-center justify-center text-base shadow">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-oswald text-lg sm:text-xl font-bold uppercase text-spl-gold leading-tight">Available Players — Portrait Sheet</h3>
+                        <p id="available-list-toolbar-sub" class="text-[11px] text-gray-300">A4 Portrait • Full Space Occupancy • DOB shown for U-19 only</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="available-list-scope" onchange="renderAvailablePlayersSheet()" class="bg-premium-900 border border-premium-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
+                        <option value="AVAILABLE">Available Pool Only</option>
+                        <option value="ALL_REMAINING">Available + Unsold (All Remaining)</option>
+                    </select>
+                    <select id="available-list-cols" onchange="renderAvailablePlayersSheet()" class="bg-premium-900 border border-premium-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-spl-gold">
+                        <option value="6" selected>6 Columns (Full Page)</option>
+                        <option value="3">3 Columns (Medium)</option>
+                        <option value="2">2 Columns (Large Photo)</option>
+                    </select>
+                    <button type="button" onclick="printAvailablePlayersPDF()" class="bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-4 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-print"></i> <span>Save PDF / Print</span>
+                    </button>
+                    <button type="button" onclick="downloadAvailablePlayersHTML()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer" title="Download Offline Printable Portrait HTML File">
+                        <i class="fa-solid fa-download"></i> <span>Download File</span>
+                    </button>
+                    <button type="button" onclick="closeAvailablePlayersDownload()" class="bg-spl-red hover:bg-red-700 text-white font-bold text-xs uppercase px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable A4 Portrait Sheet Body (Full Width Occupancy) -->
+            <div id="available-list-sheet" class="p-3 sm:p-4 bg-white text-slate-900 w-full"></div>
         </div>
     </div>
 
@@ -2059,6 +2171,198 @@
             const a = document.createElement('a');
             a.href = url;
             a.download = `SPL_Season6_Live_Auction_Results.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // --- PORTRAIT FULL-OCCUPANCY AVAILABLE PLAYERS LIST (WITH PHOTOS, EXCLUDING DOB EXCEPT U-19) ---
+        function getAvailablePlayersForSheet() {
+            const scope = document.getElementById('available-list-scope')?.value || 'AVAILABLE';
+            const soldMap = liveState.soldPlayers || {};
+            const unsoldSet = new Set(liveState.unsoldPlayerIds || []);
+            return approvedPlayers.filter(p => {
+                if (soldMap[p.id]) return false;
+                if (scope === 'AVAILABLE' && unsoldSet.has(p.id)) return false;
+                return true;
+            });
+        }
+
+        function buildAvailablePlayersSheetHTML(playersList, cols) {
+            const scope = document.getElementById('available-list-scope')?.value || 'AVAILABLE';
+            const titleLabel = scope === 'ALL_REMAINING'
+                ? 'SPL SEASON 6 — ALL REMAINING PLAYERS (AVAILABLE + UNSOLD)'
+                : 'SPL SEASON 6 — AVAILABLE PLAYERS LIST';
+            const gridClass = cols === 6
+                ? 'portrait-sheet-grid-6'
+                : (cols === 2 ? 'portrait-sheet-grid-2' : 'portrait-sheet-grid-3');
+            const photoSizeClass = cols === 2 ? 'w-[74px] h-[86px]' : 'w-[56px] h-[68px]';
+            const nameSizeClass = cols === 2 ? 'text-[14px]' : 'text-[11.5px]';
+            const metaSizeClass = cols === 2 ? 'text-[10.5px]' : 'text-[9px]';
+            const nowLabel = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+            const cardsHtml = playersList.length === 0
+                ? `<div class="text-center py-12 text-slate-500 font-bold uppercase text-sm border-2 border-dashed border-slate-300 rounded-xl">No available players remaining in this list.</div>`
+                : `<div class="${gridClass}">
+                    ${playersList.map(p => {
+                        const u19 = isU19Player(p);
+                        const photo = resolvePlayerPhoto(p) || 'https://placehold.co/160x180/16294D/F4B036?text=SPL';
+                        const panchayat = normalizePanchayat(p.panchayat || '');
+                        const skill = p.skill || 'Player';
+                        const village = p.village || 'Santuri';
+
+                        // 6-Column Ultra-Compact Vertical Card (Full Portrait Page Occupancy)
+                        if (cols === 6) {
+                            const u19DobCompact = (u19 && p.dob)
+                                ? `<p class="text-[7px] font-extrabold text-red-700 leading-tight mt-0.5">DOB: ${window.escapeHtml(p.dob)}</p>`
+                                : '';
+                            return `
+                                <div class="portrait-player-card border ${u19 ? 'border-red-600 bg-red-50/50' : 'border-slate-300 bg-white'} rounded p-1 flex flex-col justify-between text-center shadow-sm">
+                                    <div>
+                                        <div class="relative w-full aspect-square rounded-sm overflow-hidden border ${u19 ? 'border-red-500' : 'border-amber-500'} bg-slate-100 mb-1">
+                                            <img src="${photo}" alt="${window.escapeHtml(p.name)}" onerror="this.onerror=null;this.src='https://placehold.co/160x160/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top">
+                                            <span class="absolute top-0.5 left-0.5 bg-slate-900/95 text-amber-400 font-oswald font-bold text-[8px] px-1 py-0 rounded-sm uppercase leading-tight">${window.escapeHtml(p.srNo || 'SR')}</span>
+                                            ${u19 ? '<span class="absolute top-0.5 right-0.5 bg-red-600 text-white font-extrabold text-[7px] px-1 py-0 rounded-sm uppercase leading-tight">U-19</span>' : ''}
+                                        </div>
+                                        <p class="font-oswald font-bold text-[9.5px] text-slate-950 uppercase leading-[1.1] break-words">${window.escapeHtml(p.name || 'Player')}</p>
+                                        <p class="text-[7.5px] font-extrabold text-blue-800 uppercase leading-tight mt-0.5">${window.escapeHtml(skill)}</p>
+                                    </div>
+                                    <div class="pt-0.5 border-t border-slate-200 mt-0.5 leading-[1.15]">
+                                        <p class="text-[7.5px] text-slate-800 font-semibold break-words">${window.escapeHtml(village)}</p>
+                                        ${panchayat ? `<p class="text-[6.8px] text-slate-600 font-medium break-words">${window.escapeHtml(panchayat)}</p>` : ''}
+                                        ${u19DobCompact}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        // Strictly exclude DOB unless player is U-19 (2 or 3 Column Layout)
+                        const u19DobHtml = (u19 && p.dob)
+                            ? `<p class="${metaSizeClass} font-extrabold text-red-700 leading-tight mt-0.5">DOB: ${window.escapeHtml(p.dob)}</p>`
+                            : '';
+
+                        return `
+                            <div class="portrait-player-card border ${u19 ? 'border-red-600 bg-red-50/40' : 'border-slate-300 bg-white'} rounded-md p-1.5 flex items-stretch gap-2 shadow-sm">
+                                <div class="${photoSizeClass} flex-shrink-0 rounded overflow-hidden border ${u19 ? 'border-red-500' : 'border-amber-500'} bg-slate-100">
+                                    <img src="${photo}" alt="${window.escapeHtml(p.name)}" onerror="this.onerror=null;this.src='https://placehold.co/160x180/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top">
+                                </div>
+                                <div class="min-w-0 flex-grow flex flex-col justify-between leading-tight">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-1 flex-wrap mb-0.5">
+                                            <span class="bg-slate-900 text-amber-400 font-oswald font-bold text-[10px] px-1.5 py-0.2 rounded uppercase tracking-wider">${window.escapeHtml(p.srNo || 'SR')}</span>
+                                            ${u19 ? '<span class="bg-red-600 text-white font-extrabold text-[8.5px] px-1.5 py-0.2 rounded uppercase tracking-wider">U-19</span>' : ''}
+                                        </div>
+                                        <p class="font-oswald font-bold ${nameSizeClass} text-slate-950 uppercase leading-tight break-words">${window.escapeHtml(p.name || 'Player')}</p>
+                                        <p class="${metaSizeClass} font-extrabold text-blue-800 uppercase tracking-wide mt-0.5">${window.escapeHtml(skill)}</p>
+                                    </div>
+                                    <div class="pt-0.5 border-t border-slate-200 mt-1">
+                                        <p class="${metaSizeClass} text-slate-800 font-semibold leading-tight break-words"><strong>Vill:</strong> ${window.escapeHtml(village)}</p>
+                                        ${panchayat ? `<p class="${metaSizeClass} text-slate-600 font-medium leading-tight break-words"><strong>GP:</strong> ${window.escapeHtml(panchayat)}</p>` : ''}
+                                        ${u19DobHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>`;
+
+            return `
+                <div class="w-full">
+                    <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b-2 border-slate-900">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <img src="https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png" alt="SPL" class="w-9 h-9 rounded-full border border-amber-500 object-contain bg-white p-0.5 flex-shrink-0" onerror="this.style.display='none'">
+                            <div class="min-w-0">
+                                <h2 class="font-oswald text-base sm:text-lg font-extrabold uppercase text-slate-950 tracking-wide leading-none">${titleLabel}</h2>
+                                <p class="text-[9.5px] text-slate-600 font-bold uppercase tracking-wider mt-0.5">Santuri Premier League • Generated: ${nowLabel}</p>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span class="inline-block bg-slate-900 text-amber-400 font-oswald font-bold text-xs px-2.5 py-1 rounded uppercase">Total: ${playersList.length} Players</span>
+                        </div>
+                    </div>
+                    ${cardsHtml}
+                </div>
+            `;
+        }
+
+        window.renderAvailablePlayersSheet = function() {
+            const sheet = document.getElementById('available-list-sheet');
+            const sub = document.getElementById('available-list-toolbar-sub');
+            if (!sheet) return;
+            const cols = parseInt(document.getElementById('available-list-cols')?.value || '6', 10) || 6;
+            const list = getAvailablePlayersForSheet();
+            if (sub) {
+                const u19Cnt = list.filter(p => isU19Player(p)).length;
+                sub.textContent = `${list.length} Players (${u19Cnt} U-19) • A4 Portrait (${cols} Cols) • Full Space Occupancy • DOB for U-19 only`;
+            }
+            sheet.innerHTML = buildAvailablePlayersSheetHTML(list, cols);
+        };
+
+        window.openAvailablePlayersDownload = function() {
+            const modal = document.getElementById('available-list-print-modal');
+            if (!modal) return;
+            renderAvailablePlayersSheet();
+            modal.classList.remove('hidden');
+        };
+
+        window.closeAvailablePlayersDownload = function() {
+            document.body.classList.remove('printing-available-list');
+            document.getElementById('available-list-print-modal')?.classList.add('hidden');
+        };
+
+        window.printAvailablePlayersPDF = function() {
+            const list = getAvailablePlayersForSheet();
+            if (list.length === 0) {
+                showNotice('No available players to print or save as PDF.', 'Empty List');
+                return;
+            }
+            document.body.classList.add('printing-available-list');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    document.body.classList.remove('printing-available-list');
+                }, 400);
+            }, 120);
+        };
+
+        window.downloadAvailablePlayersHTML = function() {
+            const list = getAvailablePlayersForSheet();
+            if (list.length === 0) {
+                showNotice('No available players to download.', 'Empty List');
+                return;
+            }
+            const cols = parseInt(document.getElementById('available-list-cols')?.value || '6', 10) || 6;
+            const sheetHtml = buildAvailablePlayersSheetHTML(list, cols);
+            const fullDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPL Season 6 - Available Players List (Portrait)</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 portrait; margin: 3mm; }
+body { font-family: 'Montserrat', sans-serif; background: #ffffff; color: #0f172a; margin: 0; padding: 4mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.font-oswald { font-family: 'Oswald', sans-serif; }
+.portrait-sheet-grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5mm; width: 100%; }
+.portrait-sheet-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5mm; width: 100%; }
+.portrait-sheet-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; width: 100%; }
+.portrait-player-card { break-inside: avoid; page-break-inside: avoid; }
+@media print { body { padding: 0; } .no-print { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:10px;display:flex;justify-content:flex-end;gap:8px;">
+<button onclick="window.print()" style="background:#16a34a;color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:8px;cursor:pointer;">Save as PDF / Print (Portrait A4)</button>
+</div>
+${sheetHtml}
+</body>
+</html>`;
+            const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SPL_Season6_Available_Players_Portrait.html`;
             a.click();
             URL.revokeObjectURL(url);
         };
