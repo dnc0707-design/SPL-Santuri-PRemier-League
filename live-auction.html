@@ -449,6 +449,9 @@
                     <button type="button" onclick="syncTeamsNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 px-3 py-1 rounded-lg transition cursor-pointer">
                         <i class="fa-solid fa-arrows-rotate mr-1"></i> Sync Teams
                     </button>
+                    <button type="button" onclick="syncPlayersNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 px-3 py-1 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-users-gear mr-1"></i> Sync Players
+                    </button>
                     <span class="bg-premium-950 px-3 py-1 rounded border border-premium-700 text-green-400">Sold: <strong id="stat-total-sold">0</strong></span>
                     <span class="bg-premium-950 px-3 py-1 rounded border border-premium-700 text-red-400">Unsold: <strong id="stat-total-unsold">0</strong></span>
                     <span class="bg-premium-950 px-3 py-1 rounded border border-premium-700 text-spl-gold">Remaining: <strong id="stat-total-avail">0</strong></span>
@@ -695,6 +698,9 @@
 
         let allTeams = [];
         let approvedPlayers = [];
+        let isLoadingPlayers = false;
+        let playersLoadError = '';
+        let activePlayersCollectionPath = `artifacts/${myAppId}/public/data/players`;
         let isAuctioneerAdmin = false;
         let selectedManualTeamId = null;
         let pendingPresentPlayerId = null;
@@ -1012,83 +1018,195 @@
             map.set(id, { ...prev, ...obj, photo });
         }
 
+        function sortApprovedPlayersList(list) {
+            return list.sort((a, b) => {
+                const nA = parseInt(String(a.srNo || '0').replace(/\D/g, ''), 10) || 0;
+                const nB = parseInt(String(b.srNo || '0').replace(/\D/g, ''), 10) || 0;
+                if (nA !== nB) return nA - nB;
+                return String(a.name || '').localeCompare(String(b.name || ''));
+            });
+        }
+
+        function isApprovedPlayerDoc(obj) {
+            if (!obj || obj.isOwnerRegistration) return false;
+            const st = String(obj.status || '').trim().toLowerCase();
+            return st === 'approved';
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 10000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { cache: 'no-store', signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Background photo hydration in small pages (avoids Firestore response size limits from heavy Aadhaar/Payment Base64)
+        async function hydratePlayerPhotosInBackground(colPath, playerMap) {
+            const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/${colPath}`;
+            const photoMask = '&mask.fieldPaths=photo&mask.fieldPaths=status&mask.fieldPaths=isOwnerRegistration';
+            let pageToken = '';
+            let pageCount = 0;
+
+            try {
+                do {
+                    const url = `${baseUrl}?pageSize=15${photoMask}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+                    const res = await fetchWithTimeout(url, 15000);
+                    if (!res.ok) break;
+                    const json = await res.json();
+                    let updatedAny = false;
+                    (json.documents || []).forEach(docItem => {
+                        const id = docItem.name.split('/').pop();
+                        const fields = docItem.fields || {};
+                        const photo = fields.photo ? (decodeFirestoreRestValue(fields.photo) || '') : '';
+                        if (photo) {
+                            playerPhotoCache.set(String(id), photo);
+                            if (playerMap.has(String(id))) {
+                                playerMap.get(String(id)).photo = photo;
+                                updatedAny = true;
+                            }
+                        }
+                    });
+                    if (updatedAny) {
+                        approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
+                        renderAll();
+                        if (!document.getElementById('available-list-print-modal')?.classList.contains('hidden')) {
+                            renderAvailablePlayersSheet();
+                        }
+                    }
+                    pageToken = json.nextPageToken || '';
+                    pageCount++;
+                } while (pageToken && pageCount < 40);
+            } catch (e) {
+                console.warn('Background photo hydration warning:', e);
+            }
+        }
+
+        let playersSnapshotUnsub = null;
+
         async function loadApprovedPlayers() {
+            isLoadingPlayers = true;
+            playersLoadError = '';
             const playerMap = new Map();
+
+            // 1. Instant local cache if present
             try {
                 const rawLocal = localStorage.getItem('spl_local_registrations');
                 if (rawLocal) {
                     const parsed = JSON.parse(rawLocal);
                     if (Array.isArray(parsed)) {
                         parsed.forEach(p => {
-                            if (!p.isOwnerRegistration && String(p.status || '').trim().toLowerCase() === 'approved') {
-                                mergePlayerPreservePhoto(playerMap, p);
-                            }
+                            if (isApprovedPlayerDoc(p)) mergePlayerPreservePhoto(playerMap, p);
                         });
                     }
                 }
             } catch (e) {}
 
-            try {
-                const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/artifacts/${myAppId}/public/data/players`;
-                let pageToken = '';
-                do {
-                    const url = `${baseUrl}?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
-                    const res = await fetch(url, { cache: 'no-store' });
-                    if (!res.ok) break;
-                    const json = await res.json();
-                    (json.documents || []).forEach(docItem => {
-                        const id = docItem.name.split('/').pop();
-                        const fields = docItem.fields || {};
-                        const obj = { id };
-                        for (const k in fields) obj[k] = decodeFirestoreRestValue(fields[k]);
-                        if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
-                            mergePlayerPreservePhoto(playerMap, obj);
-                        }
-                    });
-                    pageToken = json.nextPageToken || '';
-                } while (pageToken);
-            } catch (e) {
-                console.warn('Players REST fetch warning:', e);
+            if (playerMap.size > 0) {
+                approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
+                renderAll();
+            } else {
+                renderArenaPoolGrid();
             }
 
-            if (db) {
-                const playersCol = collection(db, 'artifacts', myAppId, 'public', 'data', 'players');
-                try {
-                    const snap = await getDocs(playersCol);
-                    snap.forEach(d => {
-                        const obj = { id: d.id, ...d.data() };
-                        if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
-                            mergePlayerPreservePhoto(playerMap, obj);
-                        }
-                    });
-                } catch (e) {}
+            // 2. Fast lightweight REST fetch using field mask (excludes heavy aadhaar/payment/photo so 300+ players load in <1s)
+            const candidatePaths = [
+                `artifacts/${myAppId}/public/data/players`,
+                `players`
+            ];
+            const metaMask = [
+                'name', 'srNo', 'skill', 'village', 'panchayat', 'dob',
+                'status', 'isOwnerRegistration', 'isRegistration', 'createdAt'
+            ].map(f => `mask.fieldPaths=${encodeURIComponent(f)}`).join('&');
 
-                onSnapshot(playersCol, (snap) => {
+            let fetchedFromRest = false;
+            for (const colPath of candidatePaths) {
+                const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/${colPath}`;
+                let pageToken = '';
+                let foundInPath = false;
+                try {
+                    do {
+                        const url = `${baseUrl}?pageSize=300&${metaMask}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+                        const res = await fetchWithTimeout(url, 12000);
+                        if (!res.ok) {
+                            playersLoadError = `Database HTTP ${res.status}`;
+                            break;
+                        }
+                        const json = await res.json();
+                        (json.documents || []).forEach(docItem => {
+                            const id = docItem.name.split('/').pop();
+                            const fields = docItem.fields || {};
+                            const obj = { id };
+                            for (const k in fields) obj[k] = decodeFirestoreRestValue(fields[k]);
+                            if (isApprovedPlayerDoc(obj)) {
+                                mergePlayerPreservePhoto(playerMap, obj);
+                                foundInPath = true;
+                            }
+                        });
+                        pageToken = json.nextPageToken || '';
+                    } while (pageToken);
+
+                    if (foundInPath) {
+                        activePlayersCollectionPath = colPath;
+                        fetchedFromRest = true;
+                        playersLoadError = '';
+                        break;
+                    }
+                } catch (e) {
+                    console.warn(`Players REST fetch warning (${colPath}):`, e);
+                    playersLoadError = e?.message || 'Network timeout';
+                }
+            }
+
+            if (fetchedFromRest) {
+                isLoadingPlayers = false;
+                approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
+                renderAll();
+                // Hydrate player photos progressively in small safe batches
+                hydratePlayerPhotosInBackground(activePlayersCollectionPath, playerMap);
+            }
+
+            // 3. Non-blocking Firestore SDK listener (keeps new approvals synced in real time without hanging UI)
+            if (db) {
+                const playersCol = activePlayersCollectionPath === 'players'
+                    ? collection(db, 'players')
+                    : collection(db, 'artifacts', myAppId, 'public', 'data', 'players');
+
+                if (playersSnapshotUnsub) {
+                    try { playersSnapshotUnsub(); } catch (e) {}
+                }
+                playersSnapshotUnsub = onSnapshot(playersCol, (snap) => {
                     if (snap.size > 0) {
                         const liveMap = new Map();
                         snap.forEach(d => {
                             const obj = { id: d.id, ...d.data() };
-                            if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
+                            if (isApprovedPlayerDoc(obj)) {
                                 mergePlayerPreservePhoto(liveMap, obj);
                             }
                         });
-                        approvedPlayers = Array.from(liveMap.values()).sort((a, b) => {
-                            const nA = parseInt(String(a.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                            const nB = parseInt(String(b.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                            return nA - nB;
-                        });
-                        renderAll();
+                        if (liveMap.size > 0) {
+                            isLoadingPlayers = false;
+                            playersLoadError = '';
+                            approvedPlayers = sortApprovedPlayersList(Array.from(liveMap.values()));
+                            renderAll();
+                        }
                     }
-                }, () => {});
+                }, (err) => {
+                    console.warn('Players onSnapshot warning:', err);
+                });
             }
 
-            approvedPlayers = Array.from(playerMap.values()).sort((a, b) => {
-                const nA = parseInt(String(a.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                const nB = parseInt(String(b.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                return nA - nB;
-            });
+            isLoadingPlayers = false;
+            approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
             renderAll();
         }
+
+        window.syncPlayersNow = async function() {
+            await loadApprovedPlayers();
+            showNotice(`Synced ${approvedPlayers.length} approved players from database.`, 'Players Synced');
+        };
 
         // --- LIVE AUCTION STATE SYNC ---
         const STATE_DOC_REST = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/artifacts/${myAppId}/public/data/live_auction/state`;
@@ -3058,7 +3176,13 @@ ${sheetHtml}
             });
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-8">No players in this list.</p>`;
+                if (isLoadingPlayers && approvedPlayers.length === 0) {
+                    grid.innerHTML = `<p class="text-xs text-spl-gold col-span-full text-center py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Fetching approved players from database...</p>`;
+                } else if (approvedPlayers.length === 0 && playersLoadError) {
+                    grid.innerHTML = `<div class="col-span-full text-center py-8 space-y-2"><p class="text-xs text-red-400 font-bold">Could not load players (${window.escapeHtml(playersLoadError)}).</p><button type="button" onclick="syncPlayersNow()" class="bg-spl-gold text-premium-950 font-oswald font-bold uppercase text-xs px-4 py-1.5 rounded-lg cursor-pointer">Retry Sync Players</button></div>`;
+                } else {
+                    grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-8">No players in this list.</p>`;
+                }
                 return;
             }
 
@@ -3128,8 +3252,9 @@ ${sheetHtml}
             }
 
             renderAll();
-            await Promise.all([loadFranchises(), loadApprovedPlayers()]);
             startLiveStateSync();
+            loadFranchises();
+            loadApprovedPlayers();
         }
 
         initApp();
