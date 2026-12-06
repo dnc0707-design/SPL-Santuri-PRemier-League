@@ -60,6 +60,10 @@
             0% { transform: translateX(0); }
             100% { transform: translateX(-50%); }
         }
+        @keyframes marqueeScrollLTR {
+            0% { transform: translateX(-50%); }
+            100% { transform: translateX(0); }
+        }
         @keyframes goldShimmer {
             0% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
@@ -79,6 +83,12 @@
             animation: marqueeScroll 26s linear infinite;
         }
         .marquee-track:hover { animation-play-state: paused; }
+        .marquee-track-ltr {
+            display: flex;
+            width: max-content;
+            animation: marqueeScrollLTR 48s linear infinite;
+        }
+        .marquee-track-ltr:hover { animation-play-state: paused; }
         .highest-sold-card {
             background: linear-gradient(115deg, #1b1203 0%, #3a2606 32%, #121c36 68%, #2b1a04 100%);
             background-size: 220% 220%;
@@ -96,6 +106,148 @@
                 radial-gradient(circle at 22% 18%, rgba(244, 176, 54, 0.16), transparent 46%),
                 radial-gradient(circle at 82% 82%, rgba(37, 99, 235, 0.22), transparent 52%),
                 linear-gradient(135deg, #0E1D3B 0%, #060C1A 100%);
+        }
+
+        /* Portrait Full-Occupancy Print / PDF Styles for Available Players List */
+        @page {
+            size: A4 portrait;
+            margin: 3mm;
+        }
+        .portrait-sheet-grid-6 {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 1.5mm;
+            width: 100%;
+        }
+        .portrait-sheet-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2.5mm;
+            width: 100%;
+        }
+        .portrait-sheet-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 3mm;
+            width: 100%;
+        }
+        .portrait-player-card {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        @media print {
+            body.printing-available-list > *:not(#available-list-print-modal) {
+                display: none !important;
+            }
+            body.printing-available-list {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.printing-available-list #available-list-print-modal {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-available-list #available-list-toolbar {
+                display: none !important;
+            }
+            body.printing-available-list #available-list-sheet-wrap {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            body.printing-available-list #available-list-sheet {
+                padding: 0 !important;
+                width: 100% !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body.printing-sold-teams-pdf > *:not(#sold-teams-pdf-modal) {
+                display: none !important;
+            }
+            body.printing-sold-teams-pdf {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.printing-sold-teams-pdf #sold-teams-pdf-modal {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-sold-teams-pdf #sold-teams-pdf-toolbar {
+                display: none !important;
+            }
+            body.printing-sold-teams-pdf #sold-teams-pdf-wrap {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            body.printing-sold-teams-pdf #sold-teams-pdf-sheet {
+                padding: 0 !important;
+                width: 100% !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            body.printing-committee-pdf > *:not(#committee-payment-pdf-modal) {
+                display: none !important;
+            }
+            body.printing-committee-pdf {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.printing-committee-pdf #committee-payment-pdf-modal {
+                position: static !important;
+                inset: auto !important;
+                display: block !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            body.printing-committee-pdf #committee-payment-pdf-toolbar {
+                display: none !important;
+            }
+            body.printing-committee-pdf #committee-payment-pdf-wrap {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            body.printing-committee-pdf #committee-payment-pdf-sheet {
+                padding: 0 !important;
+                width: 100% !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+        .pdf-team-block {
+            break-inside: avoid;
+            page-break-inside: avoid;
         }
     </style>
 </head>
@@ -132,6 +284,16 @@
                     <i class="fa-solid fa-wallet text-spl-gold"></i> <span>Purse</span>
                 </button>
 
+                <!-- Download 8 Teams Sold Players PDF (Available for All Users) -->
+                <button type="button" id="nav-sold-pdf-btn" onclick="openSoldTeamsPDFModal()" class="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white px-3 py-2 rounded-lg border border-green-400/70 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg cursor-pointer" title="Download Complete 8 Teams Sold Players PDF with Prices">
+                    <i class="fa-solid fa-file-pdf text-amber-300"></i> <span class="hidden sm:inline">8 Teams PDF</span>
+                </button>
+
+                <!-- Download Committee Payment Sheet PDF (Admin Only) -->
+                <button type="button" id="nav-committee-pdf-btn" onclick="openCommitteePaymentPDFModal()" class="hidden bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white px-3 py-2 rounded-lg border border-amber-300/70 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg cursor-pointer" title="Download Franchise Payment Due to Organizing Committee PDF (Admin Only)">
+                    <i class="fa-solid fa-file-invoice-dollar text-yellow-200"></i> <span class="hidden md:inline">Committee Pay PDF</span>
+                </button>
+
                 <!-- Projector / Big Screen Toggle -->
                 <button type="button" id="projector-mode-btn" onclick="toggleProjectorMode()" class="bg-premium-800 hover:bg-premium-700 text-blue-300 hover:text-white px-3 py-2 rounded-lg border border-premium-600 text-xs font-bold uppercase transition flex items-center gap-1.5 cursor-pointer" title="Toggle Big Screen / Projector Focus Mode">
                     <i class="fa-solid fa-tv"></i> <span class="hidden md:inline">Big Screen</span>
@@ -166,18 +328,21 @@
     <main id="main-arena-container" class="flex-grow container mx-auto px-4 py-5 max-w-7xl space-y-6">
 
         <!-- ============================================================== -->
-        <!-- 0. TOP RUNNING MARQUEE (RECENTLY SOLD PLAYERS)                 -->
+        <!-- 0. TOP 10 BIDS MARQUEE (SLOW LEFT-TO-RIGHT, CLICK FOR INSTA/FB)-->
         <!-- ============================================================== -->
-        <section id="sold-marquee-section" class="bg-premium-900 border-2 border-spl-gold/80 rounded-2xl overflow-hidden shadow-[0_0_24px_rgba(244,176,54,0.2)]">
+        <section id="sold-marquee-section" class="bg-premium-900 border-2 border-spl-gold/90 rounded-2xl overflow-hidden shadow-[0_0_28px_rgba(244,176,54,0.28)]">
             <div class="flex items-center">
-                <div class="bg-gradient-to-r from-spl-gold to-amber-400 text-premium-950 font-oswald font-extrabold text-xs sm:text-sm uppercase tracking-wider px-3.5 sm:px-5 py-3 flex items-center gap-2 flex-shrink-0 z-10 shadow-lg">
-                    <i class="fa-solid fa-gavel"></i> <span>Recently Sold</span>
+                <div class="bg-gradient-to-r from-amber-400 via-spl-gold to-orange-400 text-premium-950 font-oswald font-extrabold text-xs sm:text-sm uppercase tracking-wider px-3 sm:px-5 py-3 flex items-center gap-2 flex-shrink-0 z-10 shadow-lg">
+                    <i class="fa-solid fa-crown"></i> <span>Top 10 Bids</span>
                 </div>
                 <div class="overflow-hidden flex-grow py-2 bg-premium-950/95">
-                    <div id="sold-marquee-track" class="marquee-track items-center gap-4 px-4">
-                        <span class="text-xs sm:text-sm text-gray-400 font-semibold uppercase tracking-wider">Waiting for first sold player in SPL Season 6 Mega Auction...</span>
+                    <div id="sold-marquee-track" class="marquee-track-ltr items-center gap-3.5 px-4">
+                        <span class="text-xs sm:text-sm text-gray-400 font-semibold uppercase tracking-wider">Waiting for Top 10 Bids in SPL Season 6 Mega Auction...</span>
                     </div>
                 </div>
+                <button type="button" onclick="downloadTop10LeaderboardPoster()" class="bg-gradient-to-r from-pink-600 via-purple-600 to-blue-600 hover:from-pink-500 hover:to-blue-500 text-white font-oswald font-bold text-[11px] sm:text-xs uppercase tracking-wider px-3 sm:px-4 py-3 flex items-center gap-1.5 flex-shrink-0 z-10 border-l border-spl-gold/60 transition cursor-pointer shadow-lg" title="Download Top 10 Bids Leaderboard Poster for Instagram & Facebook">
+                    <i class="fa-brands fa-instagram text-sm"></i> <span class="hidden sm:inline">Top 10 Poster</span>
+                </button>
             </div>
         </section>
 
@@ -189,6 +354,51 @@
                 <i class="fa-solid fa-crown"></i>
             </div>
             <div id="highest-sold-content" class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-5"></div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- 0C. POST-AUCTION SCROLLING 8 TEAMS SQUAD GALLERY (CLICK TO SAVE)-->
+        <!-- ============================================================== -->
+        <section id="final-eight-teams-section" class="bg-gradient-to-b from-premium-900 to-premium-950 border-2 border-spl-gold/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-premium-700/80">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-xl bg-spl-gold text-premium-950 flex items-center justify-center text-lg shadow-lg flex-shrink-0">
+                        <i class="fa-solid fa-trophy"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h2 class="font-oswald text-xl sm:text-3xl font-extrabold uppercase text-white tracking-wide leading-tight">
+                            SPL Season 6 — <span class="text-spl-gold">Official 8 Teams Squads</span>
+                        </h2>
+                        <p class="text-[11px] sm:text-xs text-gray-300 mt-0.5">
+                            <i class="fa-solid fa-download text-spl-gold mr-1"></i> Auto-scrolling all 8 tournament squads • <strong>Click any player photo</strong> to download stamped <strong>SOLD TO + Team Logo</strong> image
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="openSoldTeamsPDFModal()" class="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-2 rounded-lg border border-green-400/70 shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-pdf"></i> <span>Download 8 Teams Sold PDF</span>
+                    </button>
+                    <button type="button" id="showcase-committee-pdf-btn" onclick="openCommitteePaymentPDFModal()" class="hidden bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-2 rounded-lg border border-amber-300/70 shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> <span>Committee Payment PDF</span>
+                    </button>
+                    <button type="button" id="teams-scroll-toggle-btn" onclick="toggleTeamsShowcaseAutoScroll()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/60 font-oswald font-bold uppercase text-xs px-3 py-2 rounded-lg transition cursor-pointer" title="Pause or Resume Auto-Scroll">
+                        <i id="teams-scroll-toggle-icon" class="fa-solid fa-pause mr-1"></i> <span id="teams-scroll-toggle-text">Pause</span>
+                    </button>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="scrollTeamsShowcase(-1)" class="w-9 h-9 rounded-lg bg-premium-800 hover:bg-spl-gold text-white hover:text-premium-950 border border-premium-600 transition flex items-center justify-center cursor-pointer" title="Scroll Left">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <button type="button" onclick="scrollTeamsShowcase(1)" class="w-9 h-9 rounded-lg bg-premium-800 hover:bg-spl-gold text-white hover:text-premium-950 border border-premium-600 transition flex items-center justify-center cursor-pointer" title="Scroll Right">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Horizontal Scrolling Track of All 8 Teams with Player Photos -->
+            <div id="final-eight-teams-track" class="flex gap-4 overflow-x-auto pb-3 scroll-smooth" onmouseenter="teamsShowcaseHoverPaused=true" onmouseleave="teamsShowcaseHoverPaused=false" ontouchstart="teamsShowcaseHoverPaused=true" ontouchend="setTimeout(()=>{teamsShowcaseHoverPaused=false;}, 2500)">
+                <p class="text-xs text-gray-400 py-8 text-center w-full">Loading 8 tournament squads...</p>
+            </div>
         </section>
 
         <!-- ============================================================== -->
@@ -240,7 +450,7 @@
                         </button>
                         <select id="admin-round-select" onchange="updateStageRoundOrBase()" class="bg-premium-950 border border-premium-600 rounded-lg px-2 py-1 text-white font-bold text-xs">
                             <option value="1">Round 1 (Main)</option>
-                            <option value="2">Round 2 (+50%)</option>
+                            <option value="2">Round 2 (Unsold)</option>
                         </select>
                         <div class="flex items-center bg-premium-950 border border-premium-600 rounded-lg px-2 py-0.5">
                             <span class="text-gray-400 font-bold mr-1">Base ₹</span>
@@ -326,7 +536,10 @@
                             </button>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                        <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                            <button type="button" id="admin-waiting-btn" onclick="adminShowWaitingScreen()" class="bg-blue-700 hover:bg-blue-600 text-white font-bold uppercase py-1.5 px-2.5 rounded-lg border border-blue-400/70 transition shadow cursor-pointer">
+                                <i class="fa-solid fa-hourglass-half mr-1"></i> Waiting
+                            </button>
                             <button type="button" onclick="adminClearStage()" class="bg-premium-800 hover:bg-premium-700 text-gray-300 font-bold uppercase py-1.5 px-2.5 rounded-lg border border-premium-600 transition cursor-pointer">
                                 <i class="fa-solid fa-eraser mr-1"></i> Clear Stage
                             </button>
@@ -383,6 +596,9 @@
                     <button type="button" onclick="syncTeamsNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 px-3 py-1 rounded-lg transition cursor-pointer">
                         <i class="fa-solid fa-arrows-rotate mr-1"></i> Sync Teams
                     </button>
+                    <button type="button" onclick="syncPlayersNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 px-3 py-1 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-users-gear mr-1"></i> Sync Players
+                    </button>
                     <span class="bg-premium-950 px-3 py-1 rounded border border-premium-700 text-green-400">Sold: <strong id="stat-total-sold">0</strong></span>
                     <span class="bg-premium-950 px-3 py-1 rounded border border-premium-700 text-red-400">Unsold: <strong id="stat-total-unsold">0</strong></span>
                     <span class="bg-premium-950 px-3 py-1 rounded border border-premium-700 text-spl-gold">Remaining: <strong id="stat-total-avail">0</strong></span>
@@ -402,7 +618,12 @@
                     <button type="button" onclick="setPoolTab('SOLD')" id="pool-tab-SOLD" class="px-4 py-2 rounded-lg font-oswald font-bold uppercase text-sm bg-premium-800 text-gray-300 hover:text-white cursor-pointer">Sold Players</button>
                     <button type="button" onclick="setPoolTab('UNSOLD')" id="pool-tab-UNSOLD" class="px-4 py-2 rounded-lg font-oswald font-bold uppercase text-sm bg-premium-800 text-gray-300 hover:text-white cursor-pointer">Unsold (Round 2)</button>
                 </div>
-                <input type="text" id="arena-pool-search" oninput="renderArenaPoolGrid()" placeholder="Search Name / SR / Village..." class="w-full sm:w-64 bg-premium-950 border border-premium-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <button type="button" onclick="openAvailablePlayersDownload()" class="bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-2 rounded-lg border border-green-400/60 shadow-lg transition flex items-center gap-1.5 cursor-pointer" title="Download Portrait A4 Sheet of Available Players with Photos">
+                        <i class="fa-solid fa-file-arrow-down"></i> <span>Download Available List (Portrait)</span>
+                    </button>
+                    <input type="text" id="arena-pool-search" oninput="renderArenaPoolGrid()" placeholder="Search Name / SR / Village..." class="flex-grow sm:w-64 bg-premium-950 border border-premium-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                </div>
             </div>
 
             <div id="arena-pool-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[540px] overflow-y-auto pr-1"></div>
@@ -476,7 +697,7 @@
                             <th class="py-3 px-3 sm:px-4 text-center">Squad</th>
                             <th class="py-3 px-3 sm:px-4 text-right">Actual Spent</th>
                             <th class="py-3 px-3 sm:px-4 text-right text-green-300 font-extrabold">Money Left</th>
-                            <th class="py-3 px-3 sm:px-4 text-right text-amber-300">Fine (50% Extra)</th>
+                            <th id="purse-board-fine-th" class="hidden py-3 px-3 sm:px-4 text-right text-amber-300">Fine (50% Extra)</th>
                             <th class="py-3 px-3 sm:px-4 text-center">Players</th>
                         </tr>
                     </thead>
@@ -487,8 +708,8 @@
             <!-- Bought Players List Section (Filtered by Selected Team or Grouped for All Teams) -->
             <div id="purse-board-players-section" class="space-y-3 pt-1"></div>
 
-            <p class="text-[11px] sm:text-xs text-gray-300 text-center bg-premium-950/80 border border-amber-500/40 rounded-xl px-4 py-2">
-                <i class="fa-solid fa-circle-info text-spl-gold mr-1"></i> Rule: Franchises that exhaust their ₹8,000 purse in <strong>Round 1</strong> cannot bid further in Round 1 and must wait for <strong>Round 2 (Unsold Players Auction)</strong>, where every purchase incurs a <strong class="text-amber-300">50% Extra Charge (Fine)</strong>.
+            <p id="purse-board-fine-rule-note" class="hidden text-[11px] sm:text-xs text-gray-300 text-center bg-premium-950/80 border border-amber-500/40 rounded-xl px-4 py-2">
+                <i class="fa-solid fa-circle-info text-spl-gold mr-1"></i> Admin Rule Note: Franchises that exhaust their ₹8,000 purse in <strong>Round 1</strong> wait for <strong>Round 2 (Unsold Players Auction)</strong>. A <strong class="text-amber-300">50% Fine</strong> applies <strong>only on buys exceeding the ₹8,000 purse</strong>.
             </p>
         </div>
     </div>
@@ -553,6 +774,119 @@
         </div>
     </div>
 
+    <!-- Portrait Full-Occupancy Available Players Download / PDF Modal -->
+    <div id="available-list-print-modal" class="hidden fixed inset-0 z-[275] bg-premium-950/95 backdrop-blur-md flex flex-col items-center justify-start p-2 sm:p-4 overflow-y-auto" onclick="closeAvailablePlayersDownload()">
+        <div id="available-list-sheet-wrap" class="bg-white text-slate-900 border-2 border-spl-gold rounded-2xl w-full max-w-[215mm] shadow-2xl overflow-hidden flex flex-col my-2" onclick="event.stopPropagation()">
+            <!-- Top Control Toolbar (Hidden automatically during Print / Save as PDF) -->
+            <div id="available-list-toolbar" class="bg-premium-950 text-white px-4 py-3 border-b-2 border-spl-gold flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-spl-gold text-premium-950 flex items-center justify-center text-base shadow">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-oswald text-lg sm:text-xl font-bold uppercase text-spl-gold leading-tight">Available Players — Portrait Sheet</h3>
+                        <p id="available-list-toolbar-sub" class="text-[11px] text-gray-300">A4 Portrait • Full Space Occupancy • DOB shown for U-19 only</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="available-list-scope" onchange="renderAvailablePlayersSheet()" class="bg-premium-900 border border-premium-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
+                        <option value="AVAILABLE">Available Pool Only</option>
+                        <option value="ALL_REMAINING">Available + Unsold (All Remaining)</option>
+                    </select>
+                    <select id="available-list-cols" onchange="renderAvailablePlayersSheet()" class="bg-premium-900 border border-premium-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-spl-gold">
+                        <option value="6" selected>6 Columns (Full Page)</option>
+                        <option value="3">3 Columns (Medium)</option>
+                        <option value="2">2 Columns (Large Photo)</option>
+                    </select>
+                    <button type="button" onclick="printAvailablePlayersPDF()" class="bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-4 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-print"></i> <span>Save PDF / Print</span>
+                    </button>
+                    <button type="button" onclick="downloadAvailablePlayersHTML()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer" title="Download Offline Printable Portrait HTML File">
+                        <i class="fa-solid fa-download"></i> <span>Download File</span>
+                    </button>
+                    <button type="button" onclick="closeAvailablePlayersDownload()" class="bg-spl-red hover:bg-red-700 text-white font-bold text-xs uppercase px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable A4 Portrait Sheet Body (Full Width Occupancy) -->
+            <div id="available-list-sheet" class="p-3 sm:p-4 bg-white text-slate-900 w-full"></div>
+        </div>
+    </div>
+
+    <!-- 8 Teams Complete Sold Players PDF Download Modal -->
+    <div id="sold-teams-pdf-modal" class="hidden fixed inset-0 z-[276] bg-premium-950/95 backdrop-blur-md flex flex-col items-center justify-start p-2 sm:p-4 overflow-y-auto" onclick="closeSoldTeamsPDFModal()">
+        <div id="sold-teams-pdf-wrap" class="bg-white text-slate-900 border-2 border-spl-gold rounded-2xl w-full max-w-[215mm] shadow-2xl overflow-hidden flex flex-col my-2" onclick="event.stopPropagation()">
+            <!-- Top Control Toolbar (Hidden during Print / Save PDF) -->
+            <div id="sold-teams-pdf-toolbar" class="bg-premium-950 text-white px-4 py-3 border-b-2 border-spl-gold flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-spl-gold text-premium-950 flex items-center justify-center text-base shadow">
+                        <i class="fa-solid fa-file-pdf"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-oswald text-lg sm:text-xl font-bold uppercase text-spl-gold leading-tight">8 Teams Sold Players — Complete PDF</h3>
+                        <p id="sold-teams-pdf-sub" class="text-[11px] text-gray-300">All 8 Teams • Complete Player Details &amp; Sold Prices</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="printSoldTeamsPDF()" class="bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-4 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-print"></i> <span>Save PDF / Print</span>
+                    </button>
+                    <button type="button" onclick="downloadSoldTeamsPDFHTML()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer" title="Download Offline Printable HTML File">
+                        <i class="fa-solid fa-download"></i> <span>Download File</span>
+                    </button>
+                    <button type="button" onclick="closeSoldTeamsPDFModal()" class="bg-spl-red hover:bg-red-700 text-white font-bold text-xs uppercase px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable A4 Sheet Content -->
+            <div id="sold-teams-pdf-sheet" class="p-3 sm:p-5 bg-white text-slate-900 w-full"></div>
+        </div>
+    </div>
+
+    <!-- Franchise Payment to Organizing Committee PDF Download Modal -->
+    <div id="committee-payment-pdf-modal" class="hidden fixed inset-0 z-[277] bg-premium-950/95 backdrop-blur-md flex flex-col items-center justify-start p-2 sm:p-4 overflow-y-auto" onclick="closeCommitteePaymentPDFModal()">
+        <div id="committee-payment-pdf-wrap" class="bg-white text-slate-900 border-2 border-spl-gold rounded-2xl w-full max-w-[215mm] shadow-2xl overflow-hidden flex flex-col my-2" onclick="event.stopPropagation()">
+            <!-- Top Control Toolbar (Hidden during Print / Save PDF) -->
+            <div id="committee-payment-pdf-toolbar" class="bg-premium-950 text-white px-4 py-3 border-b-2 border-spl-gold flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-amber-500 text-premium-950 flex items-center justify-center text-base shadow">
+                        <i class="fa-solid fa-file-invoice-dollar"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-oswald text-lg sm:text-xl font-bold uppercase text-spl-gold leading-tight">Franchise Committee Payment — PDF</h3>
+                        <p id="committee-payment-pdf-sub" class="text-[11px] text-gray-300">Entry Fee + Auction Fee + Over-Purse + 50% Fine</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center bg-premium-900 border border-premium-600 rounded-lg px-2 py-1 text-xs">
+                        <span class="text-gray-300 font-bold mr-1">Entry ₹</span>
+                        <input type="number" id="committee-entry-fee-input" value="4000" min="0" step="500" oninput="renderCommitteePaymentPDFSheet()" class="w-16 bg-transparent text-spl-gold font-oswald font-bold text-sm text-right focus:outline-none">
+                    </div>
+                    <div class="flex items-center bg-premium-900 border border-premium-600 rounded-lg px-2 py-1 text-xs" title="Optional: Deduct advance already paid per franchise (e.g. 2000)">
+                        <span class="text-gray-300 font-bold mr-1">Less Adv ₹</span>
+                        <input type="number" id="committee-advance-input" value="0" min="0" step="500" oninput="renderCommitteePaymentPDFSheet()" class="w-16 bg-transparent text-green-400 font-oswald font-bold text-sm text-right focus:outline-none">
+                    </div>
+                    <button type="button" onclick="printCommitteePaymentPDF()" class="bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-4 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-print"></i> <span>Save PDF / Print</span>
+                    </button>
+                    <button type="button" onclick="downloadCommitteePaymentHTML()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-1.5 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer" title="Download Offline Printable HTML File">
+                        <i class="fa-solid fa-download"></i> <span>Download File</span>
+                    </button>
+                    <button type="button" onclick="closeCommitteePaymentPDFModal()" class="bg-spl-red hover:bg-red-700 text-white font-bold text-xs uppercase px-3 py-1.5 rounded-lg transition cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable A4 Sheet Content -->
+            <div id="committee-payment-pdf-sheet" class="p-3 sm:p-5 bg-white text-slate-900 w-full"></div>
+        </div>
+    </div>
+
     <!-- Custom Dialog Modal (Replaces alert/confirm) -->
     <div id="ui-dialog-modal" class="hidden fixed inset-0 z-[300] bg-premium-950/90 backdrop-blur-sm flex items-center justify-center px-4">
         <div class="bg-premium-900 border border-spl-gold rounded-xl p-6 max-w-md w-full shadow-2xl text-center">
@@ -583,6 +917,9 @@
 
         let allTeams = [];
         let approvedPlayers = [];
+        let isLoadingPlayers = false;
+        let playersLoadError = '';
+        let activePlayersCollectionPath = `artifacts/${myAppId}/public/data/players`;
         let isAuctioneerAdmin = false;
         let selectedManualTeamId = null;
         let pendingPresentPlayerId = null;
@@ -592,8 +929,22 @@
         let currentPoolTab = 'AVAILABLE';
         let lastRenderedStreamUrl = '';
         let liveCoverageCollapsed = false;
+        let teamsShowcaseAutoScrollEnabled = true;
+        window.teamsShowcaseHoverPaused = false;
+        let teamsShowcaseScrollTimer = null;
         const playerPhotoCache = new Map();
         const fetchingPhotoIds = new Set();
+
+        // Exclude non-tournament teams (AMAN XI & JMK Sixers)
+        function isExcludedTeam(team) {
+            if (!team) return true;
+            const id = String(team.id || '').trim().toLowerCase();
+            const name = String(team.name || '').trim().toLowerCase();
+            if (id === 'axi' || id === 'jmk') return true;
+            if (name.includes('aman xi') || name.includes('amanxi')) return true;
+            if (name.includes('jmk sixer') || name.includes('jmksixer') || name === 'jmk') return true;
+            return false;
+        }
 
         // Shared Live Auction State synced across all screens
         let liveState = {
@@ -605,7 +956,7 @@
             highestBidderId: null,
             highestBidderName: null,
             bidHistory: [],
-            status: 'IDLE', // 'IDLE' | 'BIDDING' | 'SOLD' | 'UNSOLD'
+            status: 'IDLE', // 'IDLE' | 'WAITING' | 'BIDDING' | 'SOLD' | 'UNSOLD'
             showPurseBoard: false,
             soldPlayers: {},
             unsoldPlayerIds: [],
@@ -719,6 +1070,18 @@
             return Number(liveState.round || 1);
         }
 
+        function parseMoney(val, fallback = 0) {
+            if (typeof val === 'number' && Number.isFinite(val)) return Math.round(val);
+            const cleaned = String(val ?? '').replace(/[^0-9.-]/g, '').trim();
+            if (!cleaned) return fallback;
+            const num = Number(cleaned);
+            return Number.isFinite(num) ? Math.round(num) : fallback;
+        }
+
+        function normalizeTeamKey(val) {
+            return String(val ?? '').trim().toLowerCase();
+        }
+
         function normalizePanchayat(val) {
             const raw = String(val || '').trim();
             if (!raw) return '';
@@ -827,7 +1190,9 @@
                 if (rawLocal) {
                     const parsed = JSON.parse(rawLocal);
                     if (Array.isArray(parsed)) {
-                        parsed.forEach(t => { if (t && t.id) teamMap.set(String(t.id), t); });
+                        parsed.forEach(t => {
+                            if (t && t.id && !isExcludedTeam(t)) teamMap.set(String(t.id), t);
+                        });
                     }
                 }
             } catch (e) {}
@@ -846,14 +1211,16 @@
                         const fields = docItem.fields || {};
                         const obj = { id };
                         for (const k in fields) obj[k] = decodeFirestoreRestValue(fields[k]);
-                        teamMap.set(String(id), obj);
-                        fetchedAny = true;
+                        if (!isExcludedTeam(obj)) {
+                            teamMap.set(String(id), obj);
+                            fetchedAny = true;
+                        }
                     });
                     pageToken = json.nextPageToken || '';
                 } while (pageToken);
 
                 if (fetchedAny) {
-                    allTeams = Array.from(teamMap.values()).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
+                    allTeams = Array.from(teamMap.values()).filter(t => !isExcludedTeam(t)).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
                     renderAll();
                 }
             } catch (e) {
@@ -864,15 +1231,21 @@
                 const teamsCol = collection(db, 'artifacts', myAppId, 'public', 'data', 'teams');
                 try {
                     const snap = await getDocs(teamsCol);
-                    snap.forEach(d => teamMap.set(String(d.id), { id: d.id, ...d.data() }));
-                    allTeams = Array.from(teamMap.values()).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
+                    snap.forEach(d => {
+                        const obj = { id: d.id, ...d.data() };
+                        if (!isExcludedTeam(obj)) teamMap.set(String(d.id), obj);
+                    });
+                    allTeams = Array.from(teamMap.values()).filter(t => !isExcludedTeam(t)).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
                     renderAll();
                 } catch (e) {}
 
                 onSnapshot(teamsCol, (snap) => {
                     if (snap.size > 0) {
                         const liveMap = new Map();
-                        snap.forEach(d => liveMap.set(String(d.id), { id: d.id, ...d.data() }));
+                        snap.forEach(d => {
+                            const obj = { id: d.id, ...d.data() };
+                            if (!isExcludedTeam(obj)) liveMap.set(String(d.id), obj);
+                        });
                         allTeams = Array.from(liveMap.values()).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
                         try {
                             const liteTeams = allTeams.map(t => ({ ...t, logo: (t.logo && t.logo.length > 60000) ? '' : (t.logo || '') }));
@@ -882,7 +1255,7 @@
                     }
                 }, () => {});
             } else {
-                allTeams = Array.from(teamMap.values()).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
+                allTeams = Array.from(teamMap.values()).filter(t => !isExcludedTeam(t)).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
                 renderAll();
             }
         }
@@ -900,83 +1273,198 @@
             map.set(id, { ...prev, ...obj, photo });
         }
 
+        function sortApprovedPlayersList(list) {
+            return list.sort((a, b) => {
+                const nA = parseInt(String(a.srNo || '0').replace(/\D/g, ''), 10) || 0;
+                const nB = parseInt(String(b.srNo || '0').replace(/\D/g, ''), 10) || 0;
+                if (nA !== nB) return nA - nB;
+                return String(a.name || '').localeCompare(String(b.name || ''));
+            });
+        }
+
+        function isApprovedPlayerDoc(obj) {
+            if (!obj || obj.isOwnerRegistration) return false;
+            const st = String(obj.status || '').trim().toLowerCase();
+            return st === 'approved';
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 10000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { cache: 'no-store', signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Background photo hydration in small pages (avoids Firestore response size limits from heavy Aadhaar/Payment Base64)
+        async function hydratePlayerPhotosInBackground(colPath, playerMap) {
+            const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/${colPath}`;
+            const photoMask = '&mask.fieldPaths=photo&mask.fieldPaths=status&mask.fieldPaths=isOwnerRegistration';
+            let pageToken = '';
+            let pageCount = 0;
+
+            try {
+                do {
+                    const url = `${baseUrl}?pageSize=15${photoMask}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+                    const res = await fetchWithTimeout(url, 15000);
+                    if (!res.ok) break;
+                    const json = await res.json();
+                    let updatedAny = false;
+                    (json.documents || []).forEach(docItem => {
+                        const id = docItem.name.split('/').pop();
+                        const fields = docItem.fields || {};
+                        const photo = fields.photo ? (decodeFirestoreRestValue(fields.photo) || '') : '';
+                        if (photo) {
+                            playerPhotoCache.set(String(id), photo);
+                            if (playerMap.has(String(id))) {
+                                playerMap.get(String(id)).photo = photo;
+                                updatedAny = true;
+                            }
+                        }
+                    });
+                    if (updatedAny) {
+                        approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
+                        renderAll();
+                        if (!document.getElementById('available-list-print-modal')?.classList.contains('hidden')) {
+                            renderAvailablePlayersSheet();
+                        }
+                        if (!document.getElementById('sold-teams-pdf-modal')?.classList.contains('hidden')) {
+                            renderSoldTeamsPDFSheet();
+                        }
+                    }
+                    pageToken = json.nextPageToken || '';
+                    pageCount++;
+                } while (pageToken && pageCount < 40);
+            } catch (e) {
+                console.warn('Background photo hydration warning:', e);
+            }
+        }
+
+        let playersSnapshotUnsub = null;
+
         async function loadApprovedPlayers() {
+            isLoadingPlayers = true;
+            playersLoadError = '';
             const playerMap = new Map();
+
+            // 1. Instant local cache if present
             try {
                 const rawLocal = localStorage.getItem('spl_local_registrations');
                 if (rawLocal) {
                     const parsed = JSON.parse(rawLocal);
                     if (Array.isArray(parsed)) {
                         parsed.forEach(p => {
-                            if (!p.isOwnerRegistration && String(p.status || '').trim().toLowerCase() === 'approved') {
-                                mergePlayerPreservePhoto(playerMap, p);
-                            }
+                            if (isApprovedPlayerDoc(p)) mergePlayerPreservePhoto(playerMap, p);
                         });
                     }
                 }
             } catch (e) {}
 
-            try {
-                const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/artifacts/${myAppId}/public/data/players`;
-                let pageToken = '';
-                do {
-                    const url = `${baseUrl}?pageSize=300${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
-                    const res = await fetch(url, { cache: 'no-store' });
-                    if (!res.ok) break;
-                    const json = await res.json();
-                    (json.documents || []).forEach(docItem => {
-                        const id = docItem.name.split('/').pop();
-                        const fields = docItem.fields || {};
-                        const obj = { id };
-                        for (const k in fields) obj[k] = decodeFirestoreRestValue(fields[k]);
-                        if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
-                            mergePlayerPreservePhoto(playerMap, obj);
-                        }
-                    });
-                    pageToken = json.nextPageToken || '';
-                } while (pageToken);
-            } catch (e) {
-                console.warn('Players REST fetch warning:', e);
+            if (playerMap.size > 0) {
+                approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
+                renderAll();
+            } else {
+                renderArenaPoolGrid();
             }
 
-            if (db) {
-                const playersCol = collection(db, 'artifacts', myAppId, 'public', 'data', 'players');
-                try {
-                    const snap = await getDocs(playersCol);
-                    snap.forEach(d => {
-                        const obj = { id: d.id, ...d.data() };
-                        if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
-                            mergePlayerPreservePhoto(playerMap, obj);
-                        }
-                    });
-                } catch (e) {}
+            // 2. Fast lightweight REST fetch using field mask (excludes heavy aadhaar/payment/photo so 300+ players load in <1s)
+            const candidatePaths = [
+                `artifacts/${myAppId}/public/data/players`,
+                `players`
+            ];
+            const metaMask = [
+                'name', 'srNo', 'skill', 'village', 'panchayat', 'dob',
+                'status', 'isOwnerRegistration', 'isRegistration', 'createdAt'
+            ].map(f => `mask.fieldPaths=${encodeURIComponent(f)}`).join('&');
 
-                onSnapshot(playersCol, (snap) => {
+            let fetchedFromRest = false;
+            for (const colPath of candidatePaths) {
+                const baseUrl = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/${colPath}`;
+                let pageToken = '';
+                let foundInPath = false;
+                try {
+                    do {
+                        const url = `${baseUrl}?pageSize=300&${metaMask}${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+                        const res = await fetchWithTimeout(url, 12000);
+                        if (!res.ok) {
+                            playersLoadError = `Database HTTP ${res.status}`;
+                            break;
+                        }
+                        const json = await res.json();
+                        (json.documents || []).forEach(docItem => {
+                            const id = docItem.name.split('/').pop();
+                            const fields = docItem.fields || {};
+                            const obj = { id };
+                            for (const k in fields) obj[k] = decodeFirestoreRestValue(fields[k]);
+                            if (isApprovedPlayerDoc(obj)) {
+                                mergePlayerPreservePhoto(playerMap, obj);
+                                foundInPath = true;
+                            }
+                        });
+                        pageToken = json.nextPageToken || '';
+                    } while (pageToken);
+
+                    if (foundInPath) {
+                        activePlayersCollectionPath = colPath;
+                        fetchedFromRest = true;
+                        playersLoadError = '';
+                        break;
+                    }
+                } catch (e) {
+                    console.warn(`Players REST fetch warning (${colPath}):`, e);
+                    playersLoadError = e?.message || 'Network timeout';
+                }
+            }
+
+            if (fetchedFromRest) {
+                isLoadingPlayers = false;
+                approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
+                renderAll();
+                // Hydrate player photos progressively in small safe batches
+                hydratePlayerPhotosInBackground(activePlayersCollectionPath, playerMap);
+            }
+
+            // 3. Non-blocking Firestore SDK listener (keeps new approvals synced in real time without hanging UI)
+            if (db) {
+                const playersCol = activePlayersCollectionPath === 'players'
+                    ? collection(db, 'players')
+                    : collection(db, 'artifacts', myAppId, 'public', 'data', 'players');
+
+                if (playersSnapshotUnsub) {
+                    try { playersSnapshotUnsub(); } catch (e) {}
+                }
+                playersSnapshotUnsub = onSnapshot(playersCol, (snap) => {
                     if (snap.size > 0) {
                         const liveMap = new Map();
                         snap.forEach(d => {
                             const obj = { id: d.id, ...d.data() };
-                            if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
+                            if (isApprovedPlayerDoc(obj)) {
                                 mergePlayerPreservePhoto(liveMap, obj);
                             }
                         });
-                        approvedPlayers = Array.from(liveMap.values()).sort((a, b) => {
-                            const nA = parseInt(String(a.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                            const nB = parseInt(String(b.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                            return nA - nB;
-                        });
-                        renderAll();
+                        if (liveMap.size > 0) {
+                            isLoadingPlayers = false;
+                            playersLoadError = '';
+                            approvedPlayers = sortApprovedPlayersList(Array.from(liveMap.values()));
+                            renderAll();
+                        }
                     }
-                }, () => {});
+                }, (err) => {
+                    console.warn('Players onSnapshot warning:', err);
+                });
             }
 
-            approvedPlayers = Array.from(playerMap.values()).sort((a, b) => {
-                const nA = parseInt(String(a.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                const nB = parseInt(String(b.srNo || '0').replace(/\D/g, ''), 10) || 0;
-                return nA - nB;
-            });
+            isLoadingPlayers = false;
+            approvedPlayers = sortApprovedPlayersList(Array.from(playerMap.values()));
             renderAll();
         }
+
+        window.syncPlayersNow = async function() {
+            await loadApprovedPlayers();
+            showNotice(`Synced ${approvedPlayers.length} approved players from database.`, 'Players Synced');
+        };
 
         // --- LIVE AUCTION STATE SYNC ---
         const STATE_DOC_REST = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents/artifacts/${myAppId}/public/data/live_auction/state`;
@@ -1066,34 +1554,76 @@
             setInterval(pollStateRest, 2200);
         }
 
-        // --- TEAM STATS, PURSE & 50% EXTRA CHARGE (FINE) CALCULATOR ---
+        // --- TEAM STATS, PURSE & 50% OVER-PURSE FINE CALCULATOR (ONLY OVER ₹8,000) ---
         function getTeamStats(teamId) {
-            const team = allTeams.find(t => String(t.id) === String(teamId)) || { id: teamId, name: teamId, purse: 8000 };
-            const totalPurse = Number(team.purse || 8000);
+            const targetKey = normalizeTeamKey(teamId);
+            const team = allTeams.find(t => normalizeTeamKey(t.id) === targetKey) || { id: teamId, name: teamId, purse: 8000 };
+            const parsedPurse = parseMoney(team.purse, 8000);
+            const totalPurse = parsedPurse > 0 ? parsedPurse : 8000;
+            const teamNameKey = normalizeTeamKey(team.name);
+            const knownTeamIdKeys = new Set(allTeams.map(t => normalizeTeamKey(t.id)));
+
             const boughtEntries = Object.entries(liveState.soldPlayers || {})
-                .filter(([, info]) => String(info.teamId) === String(teamId))
+                .filter(([, info]) => {
+                    if (!info || typeof info !== 'object') return false;
+                    const infoTeamKey = normalizeTeamKey(info.teamId);
+                    if (infoTeamKey && infoTeamKey === targetKey) return true;
+                    // Fallback match by franchise name only if info.teamId does not match any active team ID
+                    if (!knownTeamIdKeys.has(infoTeamKey) && teamNameKey && normalizeTeamKey(info.teamName) === teamNameKey) {
+                        return true;
+                    }
+                    return false;
+                })
                 .sort((a, b) => (Number(a[1].soldAt) || 0) - (Number(b[1].soldAt) || 0));
 
-            const spent = boughtEntries.reduce((sum, [, info]) => sum + (Number(info.amount) || 0), 0);
-            const totalFine = boughtEntries.reduce((sum, [, info]) => sum + (Number(info.fine ?? info.penalty) || 0), 0);
+            let cumulativeSpent = 0;
+            const fineByPlayerId = {};
+            let lastFinedPid = null;
+            let sumIndividualFines = 0;
+
+            boughtEntries.forEach(([pid, info]) => {
+                const amt = Math.max(0, parseMoney(info.amount, 0));
+                const remBefore = Math.max(0, totalPurse - cumulativeSpent);
+                const overThisBuy = Math.max(0, amt - remBefore);
+                const pFine = overThisBuy > 0 ? Math.round(overThisBuy * 0.5) : 0;
+                fineByPlayerId[pid] = pFine;
+                if (pFine > 0) {
+                    lastFinedPid = pid;
+                    sumIndividualFines += pFine;
+                }
+                cumulativeSpent += amt;
+            });
+
+            const spent = cumulativeSpent;
             const remaining = Math.max(0, totalPurse - spent);
             const overPurse = Math.max(0, spent - totalPurse);
+            const totalFine = overPurse > 0 ? Math.round(overPurse * 0.5) : 0;
+
+            // Reconcile any ₹1 rounding difference between individual player fines and totalFine
+            if (lastFinedPid && sumIndividualFines !== totalFine) {
+                fineByPlayerId[lastFinedPid] = Math.max(0, fineByPlayerId[lastFinedPid] + (totalFine - sumIndividualFines));
+            }
 
             const u19Count = boughtEntries.filter(([pid, info]) => {
                 const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
                 return isU19Player(pl);
             }).length;
 
-            return { team, totalPurse, spent, remaining, overPurse, totalFine, count: boughtEntries.length, u19Count, boughtEntries };
+            return { team, totalPurse, spent, remaining, overPurse, totalFine, fineByPlayerId, count: boughtEntries.length, u19Count, boughtEntries };
         }
 
-        function computeSaleFine(teamId, soldPrice, round) {
+        function getPlayerOverPurseFine(playerId, info) {
+            if (!info || !info.teamId) return 0;
+            const st = getTeamStats(info.teamId);
+            return Number(st.fineByPlayerId[playerId] || 0);
+        }
+
+        function computeSaleFine(teamId, soldPrice) {
             const st = getTeamStats(teamId);
-            const overAmount = Math.max(0, soldPrice - st.remaining);
-            const purseExhaustFine = overAmount > 0 ? Math.round(overAmount * 0.5) : 0;
-            const round2Fine = round === 2 ? Math.round(soldPrice * 0.5) : 0;
-            const fine = Math.max(purseExhaustFine, round2Fine);
-            return { fine, overAmount, purseExhaustFine, round2Fine };
+            const cleanPrice = Math.max(0, parseMoney(soldPrice, 0));
+            const overAmount = Math.max(0, cleanPrice - st.remaining);
+            const fine = overAmount > 0 ? Math.round(overAmount * 0.5) : 0;
+            return { fine, overAmount };
         }
 
         // --- ADMIN AUTH ---
@@ -1109,7 +1639,7 @@
             e.preventDefault();
             const u = (document.getElementById('auct-admin-user')?.value || '').trim();
             const p = (document.getElementById('auct-admin-pass')?.value || '').trim();
-            if (u === 'admin' && p === '723156') {
+            if (u === 'admin' && p === '1234') {
                 isAuctioneerAdmin = true;
                 localStorage.setItem(ADMIN_SESSION_KEY, '1');
                 closeAuctioneerLoginModal();
@@ -1177,6 +1707,11 @@
             const modeBadge = document.getElementById('purse-board-mode-badge');
             const closeBtn = document.getElementById('purse-board-close-btn');
             const adminBtn = document.getElementById('admin-purse-board-btn');
+            const fineTh = document.getElementById('purse-board-fine-th');
+            const fineRuleNote = document.getElementById('purse-board-fine-rule-note');
+
+            if (fineTh) fineTh.classList.toggle('hidden', !isAuctioneerAdmin);
+            if (fineRuleNote) fineRuleNote.classList.toggle('hidden', !isAuctioneerAdmin);
 
             if (adminBtn) {
                 if (liveState.showPurseBoard) {
@@ -1216,7 +1751,7 @@
 
             if (!tbody) return;
             if (!allTeams || allTeams.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-gray-400">Loading franchises...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${isAuctioneerAdmin ? 7 : 6}" class="text-center py-6 text-gray-400">Loading franchises...</td></tr>`;
                 if (filtersWrap) filtersWrap.innerHTML = '';
                 if (playersSection) playersSection.innerHTML = '';
                 return;
@@ -1279,9 +1814,7 @@
                         <td class="py-3 px-3 sm:px-4 text-right">
                             <strong class="font-extrabold text-xl sm:text-3xl tracking-wide ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'} drop-shadow-[0_0_10px_rgba(74,222,128,0.25)]">₹${st.remaining.toLocaleString('en-IN')}</strong>
                         </td>
-                        <td class="py-3 px-3 sm:px-4 text-right font-oswald font-bold text-base sm:text-xl ${st.totalFine > 0 ? 'text-amber-300' : 'text-gray-500'}">
-                            ₹${st.totalFine.toLocaleString('en-IN')}
-                        </td>
+                        ${isAuctioneerAdmin ? `<td class="py-3 px-3 sm:px-4 text-right font-oswald font-bold text-base sm:text-xl ${st.totalFine > 0 ? 'text-amber-300' : 'text-gray-500'}">₹${st.totalFine.toLocaleString('en-IN')}</td>` : ''}
                         <td class="py-3 px-3 sm:px-4 text-center">
                             <button type="button" onclick="event.stopPropagation(); selectPurseBoardTeam('${isSelected ? 'ALL' : safeId}')" class="${isSelected ? 'bg-spl-gold text-premium-950' : 'bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950'} font-oswald font-bold uppercase text-xs px-2.5 py-1 rounded-lg border border-spl-gold/50 transition cursor-pointer">
                                 ${isSelected ? 'Showing' : `List (${st.count})`}
@@ -1301,7 +1834,7 @@
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                                 ${st.boughtEntries.map(([pid, info], pIdx) => {
                                     const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
-                                    const fineAmt = Number(info.fine ?? info.penalty) || 0;
+                                    const fineAmt = Number(st.fineByPlayerId[pid] || 0);
                                     return `
                                         <div class="bg-premium-950 border border-premium-700/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
                                             <div class="min-w-0">
@@ -1314,7 +1847,7 @@
                                             </div>
                                             <div class="text-right flex-shrink-0">
                                                 <p class="font-oswald font-bold text-green-400 text-sm">₹${Number(info.amount || 0).toLocaleString('en-IN')}</p>
-                                                ${fineAmt > 0 ? `<p class="text-[9px] text-amber-300 font-bold">+₹${fineAmt} Fine</p>` : ''}
+                                                ${(isAuctioneerAdmin && fineAmt > 0) ? `<p class="text-[9px] text-amber-300 font-bold">+₹${fineAmt} Fine</p>` : ''}
                                             </div>
                                         </div>
                                     `;
@@ -1329,8 +1862,10 @@
                                     <span class="font-oswald font-bold text-lg sm:text-xl uppercase text-spl-gold">${window.escapeHtml(t.name)}</span>
                                     <span class="bg-premium-800 text-blue-200 border border-premium-600 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Players: ${st.count}/13</span>
                                 </div>
-                                <div class="text-xs sm:text-sm text-gray-300">
-                                    Money Left: <strong class="font-extrabold text-base sm:text-lg ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</strong>
+                                <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-gray-300">
+                                    <span>Purse: <strong class="text-white">₹${st.totalPurse.toLocaleString('en-IN')}</strong></span>
+                                    <span>Spent: <strong class="text-amber-300">₹${st.spent.toLocaleString('en-IN')}</strong></span>
+                                    <span>Money Left: <strong class="font-extrabold text-base sm:text-lg ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</strong></span>
                                 </div>
                             </div>
                             ${playersHtml}
@@ -1566,22 +2101,13 @@
                     preview.classList.remove('hidden');
                     return;
                 }
-                const { fine, overAmount, round2Fine } = computeSaleFine(teamId, price, round);
+                const { fine, overAmount } = computeSaleFine(teamId, price);
                 if (fine > 0) {
-                    const reason = overAmount > 0
-                        ? `Purse Exhausted (₹${overAmount.toLocaleString('en-IN')} over ₹${st.totalPurse.toLocaleString('en-IN')} limit)`
-                        : (round2Fine > 0 ? 'Round 2 Unsold Rule' : 'Extra Charge');
-                    preview.textContent = `50% Extra Charge (Fine): +₹${fine.toLocaleString('en-IN')} (${reason}) — Actual Sold: ₹${price.toLocaleString('en-IN')}`;
+                    preview.textContent = `50% Over-Purse Fine: +₹${fine.toLocaleString('en-IN')} (₹${overAmount.toLocaleString('en-IN')} over ₹${st.totalPurse.toLocaleString('en-IN')} purse) — Actual Sold: ₹${price.toLocaleString('en-IN')}`;
                     preview.className = 'text-[11px] text-amber-300 font-semibold';
                     preview.classList.remove('hidden');
                     return;
                 }
-            } else if (round === 2 && price > 0) {
-                const penalty = Math.round(price * 0.5);
-                preview.textContent = `Round 2 Penalty Active: +₹${penalty.toLocaleString('en-IN')} (50% Organising Committee fee)`;
-                preview.className = 'text-[11px] text-amber-300 font-semibold';
-                preview.classList.remove('hidden');
-                return;
             }
             preview.classList.add('hidden');
         };
@@ -1734,7 +2260,7 @@
 
             try {
                 const player = approvedPlayers.find(p => String(p.id) === String(liveState.currentPlayerId)) || liveState.currentPlayerSnapshot || {};
-                const { fine } = computeSaleFine(winningTeamId, soldPrice, round);
+                const { fine } = computeSaleFine(winningTeamId, soldPrice);
 
                 const soldPlayers = { ...(liveState.soldPlayers || {}) };
                 soldPlayers[liveState.currentPlayerId] = {
@@ -1827,6 +2353,23 @@
                 },
                 'Revoke Sale (Clerical Error)'
             );
+        };
+
+        window.adminShowWaitingScreen = async function() {
+            if (!isAuctioneerAdmin) return;
+            selectedManualTeamId = null;
+            playTone(520, 0.12, 'sine', 0.14);
+            await pushLiveAuctionState({
+                ...liveState,
+                currentPlayerId: null,
+                currentPlayerSnapshot: null,
+                status: 'WAITING',
+                currentBid: 0,
+                highestBidderId: null,
+                highestBidderName: null,
+                bidHistory: [],
+                showPurseBoard: false
+            });
         };
 
         window.adminClearStage = async function() {
@@ -2046,12 +2589,12 @@
                 showNotice('No players have been sold yet to export.', 'Nothing to Export');
                 return;
             }
-            let csv = 'SR No,Player Name,Skill,Age Group,Winning Franchise,Round,Actual Sold Amount (INR),Fine / 50% Extra Charge (INR)\n';
+            let csv = 'SR No,Player Name,Skill,Age Group,Winning Franchise,Round,Actual Sold Amount (INR),Fine / 50% Over-Purse (INR)\n';
             soldEntries.forEach(([pid, info]) => {
                 const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
                 const safeName = `"${String(info.playerName || pl.name || '').replace(/"/g, '""')}"`;
                 const safeTeam = `"${String(info.teamName || info.teamId || '').replace(/"/g, '""')}"`;
-                const fineVal = Number(info.fine ?? info.penalty) || 0;
+                const fineVal = getPlayerOverPurseFine(pid, info);
                 csv += `${info.srNo || pl.srNo || ''},${safeName},${info.skill || pl.skill || ''},${isU19Player(pl) ? 'U-19' : 'Normal'},${safeTeam},${info.round || 1},${info.amount || 0},${fineVal}\n`;
             });
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -2063,46 +2606,1321 @@
             URL.revokeObjectURL(url);
         };
 
-        // --- SQUAD INSPECTOR MODAL ---
+        // --- PORTRAIT FULL-OCCUPANCY AVAILABLE PLAYERS LIST (WITH PHOTOS, EXCLUDING DOB EXCEPT U-19) ---
+        function getAvailablePlayersForSheet() {
+            const scope = document.getElementById('available-list-scope')?.value || 'AVAILABLE';
+            const soldMap = liveState.soldPlayers || {};
+            const unsoldSet = new Set(liveState.unsoldPlayerIds || []);
+            return approvedPlayers.filter(p => {
+                if (soldMap[p.id]) return false;
+                if (scope === 'AVAILABLE' && unsoldSet.has(p.id)) return false;
+                return true;
+            });
+        }
+
+        function buildAvailablePlayersSheetHTML(playersList, cols) {
+            const scope = document.getElementById('available-list-scope')?.value || 'AVAILABLE';
+            const titleLabel = scope === 'ALL_REMAINING'
+                ? 'SPL SEASON 6 — ALL REMAINING PLAYERS (AVAILABLE + UNSOLD)'
+                : 'SPL SEASON 6 — AVAILABLE PLAYERS LIST';
+            const gridClass = cols === 6
+                ? 'portrait-sheet-grid-6'
+                : (cols === 2 ? 'portrait-sheet-grid-2' : 'portrait-sheet-grid-3');
+            const photoSizeClass = cols === 2 ? 'w-[74px] h-[86px]' : 'w-[56px] h-[68px]';
+            const nameSizeClass = cols === 2 ? 'text-[14px]' : 'text-[11.5px]';
+            const metaSizeClass = cols === 2 ? 'text-[10.5px]' : 'text-[9px]';
+            const nowLabel = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+            const cardsHtml = playersList.length === 0
+                ? `<div class="text-center py-12 text-slate-500 font-bold uppercase text-sm border-2 border-dashed border-slate-300 rounded-xl">No available players remaining in this list.</div>`
+                : `<div class="${gridClass}">
+                    ${playersList.map(p => {
+                        const u19 = isU19Player(p);
+                        const photo = resolvePlayerPhoto(p) || 'https://placehold.co/160x180/16294D/F4B036?text=SPL';
+                        const panchayat = normalizePanchayat(p.panchayat || '');
+                        const skill = p.skill || 'Player';
+                        const village = p.village || 'Santuri';
+
+                        // 6-Column Ultra-Compact Vertical Card (Full Portrait Page Occupancy)
+                        if (cols === 6) {
+                            const u19DobCompact = (u19 && p.dob)
+                                ? `<p class="text-[7px] font-extrabold text-red-700 leading-tight mt-0.5">DOB: ${window.escapeHtml(p.dob)}</p>`
+                                : '';
+                            return `
+                                <div class="portrait-player-card border ${u19 ? 'border-red-600 bg-red-50/50' : 'border-slate-300 bg-white'} rounded p-1 flex flex-col justify-between text-center shadow-sm">
+                                    <div>
+                                        <div class="relative w-full aspect-square rounded-sm overflow-hidden border ${u19 ? 'border-red-500' : 'border-amber-500'} bg-slate-100 mb-1">
+                                            <img src="${photo}" alt="${window.escapeHtml(p.name)}" onerror="this.onerror=null;this.src='https://placehold.co/160x160/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top">
+                                            <span class="absolute top-0.5 left-0.5 bg-slate-900/95 text-amber-400 font-oswald font-bold text-[8px] px-1 py-0 rounded-sm uppercase leading-tight">${window.escapeHtml(p.srNo || 'SR')}</span>
+                                            ${u19 ? '<span class="absolute top-0.5 right-0.5 bg-red-600 text-white font-extrabold text-[7px] px-1 py-0 rounded-sm uppercase leading-tight">U-19</span>' : ''}
+                                        </div>
+                                        <p class="font-oswald font-bold text-[9.5px] text-slate-950 uppercase leading-[1.1] break-words">${window.escapeHtml(p.name || 'Player')}</p>
+                                        <p class="text-[7.5px] font-extrabold text-blue-800 uppercase leading-tight mt-0.5">${window.escapeHtml(skill)}</p>
+                                    </div>
+                                    <div class="pt-0.5 border-t border-slate-200 mt-0.5 leading-[1.15]">
+                                        <p class="text-[7.5px] text-slate-800 font-semibold break-words">${window.escapeHtml(village)}</p>
+                                        ${panchayat ? `<p class="text-[6.8px] text-slate-600 font-medium break-words">${window.escapeHtml(panchayat)}</p>` : ''}
+                                        ${u19DobCompact}
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        // Strictly exclude DOB unless player is U-19 (2 or 3 Column Layout)
+                        const u19DobHtml = (u19 && p.dob)
+                            ? `<p class="${metaSizeClass} font-extrabold text-red-700 leading-tight mt-0.5">DOB: ${window.escapeHtml(p.dob)}</p>`
+                            : '';
+
+                        return `
+                            <div class="portrait-player-card border ${u19 ? 'border-red-600 bg-red-50/40' : 'border-slate-300 bg-white'} rounded-md p-1.5 flex items-stretch gap-2 shadow-sm">
+                                <div class="${photoSizeClass} flex-shrink-0 rounded overflow-hidden border ${u19 ? 'border-red-500' : 'border-amber-500'} bg-slate-100">
+                                    <img src="${photo}" alt="${window.escapeHtml(p.name)}" onerror="this.onerror=null;this.src='https://placehold.co/160x180/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top">
+                                </div>
+                                <div class="min-w-0 flex-grow flex flex-col justify-between leading-tight">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-1 flex-wrap mb-0.5">
+                                            <span class="bg-slate-900 text-amber-400 font-oswald font-bold text-[10px] px-1.5 py-0.2 rounded uppercase tracking-wider">${window.escapeHtml(p.srNo || 'SR')}</span>
+                                            ${u19 ? '<span class="bg-red-600 text-white font-extrabold text-[8.5px] px-1.5 py-0.2 rounded uppercase tracking-wider">U-19</span>' : ''}
+                                        </div>
+                                        <p class="font-oswald font-bold ${nameSizeClass} text-slate-950 uppercase leading-tight break-words">${window.escapeHtml(p.name || 'Player')}</p>
+                                        <p class="${metaSizeClass} font-extrabold text-blue-800 uppercase tracking-wide mt-0.5">${window.escapeHtml(skill)}</p>
+                                    </div>
+                                    <div class="pt-0.5 border-t border-slate-200 mt-1">
+                                        <p class="${metaSizeClass} text-slate-800 font-semibold leading-tight break-words"><strong>Vill:</strong> ${window.escapeHtml(village)}</p>
+                                        ${panchayat ? `<p class="${metaSizeClass} text-slate-600 font-medium leading-tight break-words"><strong>GP:</strong> ${window.escapeHtml(panchayat)}</p>` : ''}
+                                        ${u19DobHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>`;
+
+            return `
+                <div class="w-full">
+                    <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b-2 border-slate-900">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <img src="https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png" alt="SPL" class="w-9 h-9 rounded-full border border-amber-500 object-contain bg-white p-0.5 flex-shrink-0" onerror="this.style.display='none'">
+                            <div class="min-w-0">
+                                <h2 class="font-oswald text-base sm:text-lg font-extrabold uppercase text-slate-950 tracking-wide leading-none">${titleLabel}</h2>
+                                <p class="text-[9.5px] text-slate-600 font-bold uppercase tracking-wider mt-0.5">Santuri Premier League • Generated: ${nowLabel}</p>
+                            </div>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <span class="inline-block bg-slate-900 text-amber-400 font-oswald font-bold text-xs px-2.5 py-1 rounded uppercase">Total: ${playersList.length} Players</span>
+                        </div>
+                    </div>
+                    ${cardsHtml}
+                </div>
+            `;
+        }
+
+        window.renderAvailablePlayersSheet = function() {
+            const sheet = document.getElementById('available-list-sheet');
+            const sub = document.getElementById('available-list-toolbar-sub');
+            if (!sheet) return;
+            const cols = parseInt(document.getElementById('available-list-cols')?.value || '6', 10) || 6;
+            const list = getAvailablePlayersForSheet();
+            if (sub) {
+                const u19Cnt = list.filter(p => isU19Player(p)).length;
+                sub.textContent = `${list.length} Players (${u19Cnt} U-19) • A4 Portrait (${cols} Cols) • Full Space Occupancy • DOB for U-19 only`;
+            }
+            sheet.innerHTML = buildAvailablePlayersSheetHTML(list, cols);
+        };
+
+        window.openAvailablePlayersDownload = function() {
+            const modal = document.getElementById('available-list-print-modal');
+            if (!modal) return;
+            renderAvailablePlayersSheet();
+            modal.classList.remove('hidden');
+        };
+
+        window.closeAvailablePlayersDownload = function() {
+            document.body.classList.remove('printing-available-list');
+            document.getElementById('available-list-print-modal')?.classList.add('hidden');
+        };
+
+        window.printAvailablePlayersPDF = function() {
+            const list = getAvailablePlayersForSheet();
+            if (list.length === 0) {
+                showNotice('No available players to print or save as PDF.', 'Empty List');
+                return;
+            }
+            document.body.classList.add('printing-available-list');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    document.body.classList.remove('printing-available-list');
+                }, 400);
+            }, 120);
+        };
+
+        window.downloadAvailablePlayersHTML = function() {
+            const list = getAvailablePlayersForSheet();
+            if (list.length === 0) {
+                showNotice('No available players to download.', 'Empty List');
+                return;
+            }
+            const cols = parseInt(document.getElementById('available-list-cols')?.value || '6', 10) || 6;
+            const sheetHtml = buildAvailablePlayersSheetHTML(list, cols);
+            const fullDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPL Season 6 - Available Players List (Portrait)</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 portrait; margin: 3mm; }
+body { font-family: 'Montserrat', sans-serif; background: #ffffff; color: #0f172a; margin: 0; padding: 4mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.font-oswald { font-family: 'Oswald', sans-serif; }
+.portrait-sheet-grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5mm; width: 100%; }
+.portrait-sheet-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5mm; width: 100%; }
+.portrait-sheet-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3mm; width: 100%; }
+.portrait-player-card { break-inside: avoid; page-break-inside: avoid; }
+@media print { body { padding: 0; } .no-print { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:10px;display:flex;justify-content:flex-end;gap:8px;">
+<button onclick="window.print()" style="background:#16a34a;color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:8px;cursor:pointer;">Save as PDF / Print (Portrait A4)</button>
+</div>
+${sheetHtml}
+</body>
+</html>`;
+            const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SPL_Season6_Available_Players_Portrait.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // --- POST-AUCTION 8 TEAMS SCROLLING SHOWCASE + CLICK-TO-DOWNLOAD IMAGES ---
+        function startTeamsShowcaseAutoScroll() {
+            if (teamsShowcaseScrollTimer) clearInterval(teamsShowcaseScrollTimer);
+            teamsShowcaseScrollTimer = setInterval(() => {
+                if (!teamsShowcaseAutoScrollEnabled || window.teamsShowcaseHoverPaused) return;
+                const track = document.getElementById('final-eight-teams-track');
+                if (!track) return;
+                const maxScroll = track.scrollWidth - track.clientWidth;
+                if (maxScroll <= 10) return;
+                if (track.scrollLeft >= maxScroll - 4) {
+                    track.scrollTo({ left: 0, behavior: 'smooth' });
+                } else {
+                    track.scrollLeft += 1.5;
+                }
+            }, 25);
+        }
+
+        window.toggleTeamsShowcaseAutoScroll = function() {
+            teamsShowcaseAutoScrollEnabled = !teamsShowcaseAutoScrollEnabled;
+            const icon = document.getElementById('teams-scroll-toggle-icon');
+            const text = document.getElementById('teams-scroll-toggle-text');
+            if (icon) icon.className = teamsShowcaseAutoScrollEnabled ? 'fa-solid fa-pause mr-1' : 'fa-solid fa-play mr-1';
+            if (text) text.textContent = teamsShowcaseAutoScrollEnabled ? 'Pause' : 'Auto-Scroll';
+        };
+
+        window.scrollTeamsShowcase = function(direction) {
+            const track = document.getElementById('final-eight-teams-track');
+            if (!track) return;
+            const step = Math.max(320, track.clientWidth * 0.7);
+            track.scrollBy({ left: direction * step, behavior: 'smooth' });
+        };
+
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        function drawCoverImage(ctx, img, x, y, w, h, alignTop = true) {
+            const imgRatio = img.width / Math.max(1, img.height);
+            const boxRatio = w / Math.max(1, h);
+            let sx = 0, sy = 0, sw = img.width, sh = img.height;
+            if (imgRatio > boxRatio) {
+                sw = img.height * boxRatio;
+                sx = (img.width - sw) / 2;
+            } else {
+                sh = img.width / boxRatio;
+                sy = alignTop ? 0 : (img.height - sh) / 2;
+            }
+            ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+        }
+
+        function drawContainImage(ctx, img, x, y, w, h) {
+            const scale = Math.min(w / Math.max(1, img.width), h / Math.max(1, img.height));
+            const dw = img.width * scale;
+            const dh = img.height * scale;
+            const dx = x + (w - dw) / 2;
+            const dy = y + (h - dh) / 2;
+            ctx.drawImage(img, dx, dy, dw, dh);
+        }
+
+        window.downloadPlayerPhotoImage = async function(playerId, teamName = '') {
+            const p = approvedPlayers.find(x => String(x.id) === String(playerId)) || (liveState.soldPlayers || {})[playerId] || {};
+            const soldInfo = (liveState.soldPlayers || {})[playerId] || {};
+            const teamObj = soldInfo.teamId
+                ? allTeams.find(t => String(t.id) === String(soldInfo.teamId))
+                : allTeams.find(t => String(t.name || '').toLowerCase() === String(teamName || '').toLowerCase());
+
+            const pName = p.name || soldInfo.playerName || 'Player';
+            const srNo = p.srNo || soldInfo.srNo || 'SR';
+            const skill = p.skill || soldInfo.skill || 'Player';
+            const village = p.village || 'Santuri';
+            const panchayat = normalizePanchayat(p.panchayat || '');
+            const u19 = isU19Player(p);
+            const finalTeamName = teamObj?.name || soldInfo.teamName || teamName || 'SPL Franchise';
+            const soldPrice = Number(soldInfo.amount || 0);
+            const safeFile = `${srNo ? srNo + '_' : ''}${pName}_SOLD_${finalTeamName}`.replace(/[^a-zA-Z0-9_-]+/g, '_');
+
+            let photoSrc = resolvePlayerPhoto(p);
+            if (!photoSrc && playerId) {
+                await ensureActivePlayerPhotoLoaded(playerId);
+                photoSrc = resolvePlayerPhoto(p);
+            }
+            if (!photoSrc) {
+                showNotice(`Photo for ${pName} is still loading or unavailable.`, 'Photo Not Ready');
+                return;
+            }
+
+            const splLogoUrl = 'https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png';
+            const [playerImg, teamLogoImg, splLogoImg] = await Promise.all([
+                loadCanvasImage(photoSrc),
+                loadCanvasImage(teamObj?.logo || ''),
+                loadCanvasImage(splLogoUrl)
+            ]);
+
+            if (!playerImg) {
+                showNotice(`Could not load ${pName}'s photo for stamping. Please try again.`, 'Download Error');
+                return;
+            }
+
+            const W = 800;
+            const H = 1000;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            // 1. Rich Broadcast Background
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#0E1D3B');
+            bgGrad.addColorStop(0.55, '#091326');
+            bgGrad.addColorStop(1, '#040812');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Outer Championship Gold Border
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, W - 8, H - 8);
+
+            // 2. Top Header Ribbon (Single Clean SPL Logo + SR No Badge)
+            ctx.fillStyle = '#070E1D';
+            ctx.fillRect(8, 8, W - 16, 98);
+            ctx.fillStyle = '#F4B036';
+            ctx.fillRect(8, 104, W - 16, 3);
+
+            if (splLogoImg) {
+                ctx.save();
+                drawRoundedRectPath(ctx, 26, 18, 76, 76, 38);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.clip();
+                drawContainImage(ctx, splLogoImg, 32, 24, 64, 64);
+                ctx.restore();
+                ctx.strokeStyle = '#F4B036';
+                ctx.lineWidth = 2.5;
+                drawRoundedRectPath(ctx, 26, 18, 76, 76, 38);
+                ctx.stroke();
+            }
+
+            const hdrX = splLogoImg ? 118 : 28;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 30px Oswald, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE', hdrX, 54);
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 16px Montserrat, sans-serif';
+            ctx.fillText('SEASON 6 • OFFICIAL MEGA AUCTION', hdrX, 82);
+
+            // SR No Badge (Top Right)
+            drawRoundedRectPath(ctx, W - 178, 24, 150, 62, 12);
+            ctx.fillStyle = '#F4B036';
+            ctx.fill();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#050A14';
+            ctx.font = 'bold 12px Montserrat, sans-serif';
+            ctx.fillText('SR NO', W - 103, 44);
+            ctx.font = 'bold 30px Oswald, sans-serif';
+            ctx.fillText(String(srNo).toUpperCase(), W - 103, 77);
+            ctx.textAlign = 'left';
+
+            // 3. Large Player Photo Frame
+            const photoX = 36;
+            const photoY = 126;
+            const photoW = W - 72;
+            const photoH = 540;
+
+            ctx.save();
+            drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 22);
+            ctx.fillStyle = '#16294D';
+            ctx.fill();
+            ctx.clip();
+            drawCoverImage(ctx, playerImg, photoX, photoY, photoW, photoH, true);
+
+            // Bottom subtle dark gradient on photo for crisp overlay legibility
+            const photoShade = ctx.createLinearGradient(0, photoY + photoH - 160, 0, photoY + photoH);
+            photoShade.addColorStop(0, 'rgba(5, 10, 20, 0)');
+            photoShade.addColorStop(1, 'rgba(5, 10, 20, 0.88)');
+            ctx.fillStyle = photoShade;
+            ctx.fillRect(photoX, photoY + photoH - 160, photoW, 160);
+            ctx.restore();
+
+            // Gold Frame Stroke
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 4;
+            drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 22);
+            ctx.stroke();
+
+            // U-19 Badge on Photo Top-Left (if U-19)
+            if (u19) {
+                drawRoundedRectPath(ctx, photoX + 18, photoY + 18, 124, 38, 19);
+                ctx.fillStyle = '#E12D39';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 20px Oswald, sans-serif';
+                ctx.fillText('★ U-19 STAR', photoX + 80, photoY + 44);
+                ctx.textAlign = 'left';
+            }
+
+            // 4. Angled "SOLD TO" + Team Logo Stamp Directly on Player Photo (Top-Right)
+            ctx.save();
+            ctx.translate(photoX + photoW - 140, photoY + 94);
+            ctx.rotate(-0.14);
+
+            // Outer Green Stamp Pill
+            drawRoundedRectPath(ctx, -124, -64, 248, 128, 18);
+            ctx.fillStyle = 'rgba(21, 128, 61, 0.94)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Inner dashed gold border
+            ctx.save();
+            ctx.setLineDash([7, 5]);
+            drawRoundedRectPath(ctx, -116, -56, 232, 112, 13);
+            ctx.strokeStyle = '#FDE047';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            if (teamLogoImg) {
+                // Team Logo inside Stamp
+                ctx.save();
+                drawRoundedRectPath(ctx, -104, -44, 88, 88, 12);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.clip();
+                drawContainImage(ctx, teamLogoImg, -99, -39, 78, 78);
+                ctx.restore();
+                ctx.strokeStyle = '#F4B036';
+                ctx.lineWidth = 2;
+                drawRoundedRectPath(ctx, -104, -44, 88, 88, 12);
+                ctx.stroke();
+
+                // "SOLD TO" Text beside Team Logo inside Stamp
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#FDE047';
+                ctx.font = 'bold 16px Montserrat, sans-serif';
+                ctx.fillText('SOLD TO', -6, -12);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 28px Oswald, sans-serif';
+                const shortTeam = finalTeamName.toUpperCase().slice(0, 11);
+                ctx.fillText(shortTeam, -6, 20);
+                if (soldPrice > 0) {
+                    ctx.fillStyle = '#bbf7d0';
+                    ctx.font = 'bold 18px Oswald, sans-serif';
+                    ctx.fillText(`₹${soldPrice.toLocaleString('en-IN')}`, -6, 44);
+                }
+            } else {
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#FDE047';
+                ctx.font = 'bold 16px Montserrat, sans-serif';
+                ctx.fillText('SOLD TO', 0, -18);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 30px Oswald, sans-serif';
+                ctx.fillText(finalTeamName.toUpperCase().slice(0, 14), 0, 18);
+                if (soldPrice > 0) {
+                    ctx.fillStyle = '#bbf7d0';
+                    ctx.font = 'bold 20px Oswald, sans-serif';
+                    ctx.fillText(`₹${soldPrice.toLocaleString('en-IN')}`, 0, 44);
+                }
+            }
+            ctx.restore();
+
+            // Skill Pill at bottom-left of photo
+            drawRoundedRectPath(ctx, photoX + 18, photoY + photoH - 54, 190, 38, 19);
+            ctx.fillStyle = '#E12D39';
+            ctx.fill();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 20px Oswald, sans-serif';
+            ctx.fillText(String(skill).toUpperCase(), photoX + 113, photoY + photoH - 28);
+
+            // 5. Player Name & Village Section
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 46px Oswald, sans-serif';
+            ctx.fillText(String(pName).toUpperCase().slice(0, 26), W / 2, 722);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '600 18px Montserrat, sans-serif';
+            const locText = panchayat ? `${village} • ${panchayat}` : village;
+            ctx.fillText(locText.toUpperCase(), W / 2, 754);
+
+            // 6. Bottom "SOLD TO + TEAM LOGO + PRICE" Championship Banner
+            const banX = 36;
+            const banY = 780;
+            const banW = W - 72;
+            const banH = 154;
+
+            const banGrad = ctx.createLinearGradient(banX, banY, banX + banW, banY);
+            banGrad.addColorStop(0, '#064e3b');
+            banGrad.addColorStop(0.5, '#0b2239');
+            banGrad.addColorStop(1, '#1e293b');
+            drawRoundedRectPath(ctx, banX, banY, banW, banH, 20);
+            ctx.fillStyle = banGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#4ade80';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // Team Logo Box (Left side of banner)
+            const logoBoxX = banX + 20;
+            const logoBoxY = banY + 20;
+            const logoBoxSize = 114;
+            ctx.save();
+            drawRoundedRectPath(ctx, logoBoxX, logoBoxY, logoBoxSize, logoBoxSize, 16);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.clip();
+            if (teamLogoImg) {
+                drawContainImage(ctx, teamLogoImg, logoBoxX + 6, logoBoxY + 6, logoBoxSize - 12, logoBoxSize - 12);
+            } else {
+                ctx.fillStyle = '#0D182F';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 34px Oswald, sans-serif';
+                ctx.fillText(String(teamObj?.id || 'SPL').toUpperCase().slice(0, 4), logoBoxX + logoBoxSize / 2, logoBoxY + 68);
+            }
+            ctx.restore();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 3;
+            drawRoundedRectPath(ctx, logoBoxX, logoBoxY, logoBoxSize, logoBoxSize, 16);
+            ctx.stroke();
+
+            // "SOLD TO" + Full Team Name (Center-Left)
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#4ade80';
+            ctx.font = '800 18px Montserrat, sans-serif';
+            ctx.fillText('SOLD TO FRANCHISE', logoBoxX + logoBoxSize + 22, banY + 52);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 36px Oswald, sans-serif';
+            ctx.fillText(finalTeamName.toUpperCase().slice(0, 20), logoBoxX + logoBoxSize + 22, banY + 98);
+
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = 'bold 15px Montserrat, sans-serif';
+            ctx.fillText('SPL SEASON 6 OFFICIAL SQUAD', logoBoxX + logoBoxSize + 22, banY + 128);
+
+            // Sold Price Badge (Right side of banner)
+            if (soldPrice > 0) {
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#fde68a';
+                ctx.font = 'bold 14px Montserrat, sans-serif';
+                ctx.fillText('SOLD PRICE', banX + banW - 24, banY + 56);
+
+                ctx.fillStyle = '#F4B036';
+                ctx.font = 'bold 46px Oswald, sans-serif';
+                ctx.fillText(`₹${soldPrice.toLocaleString('en-IN')}`, banX + banW - 24, banY + 108);
+            }
+
+            // 7. Footer Tagline
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 14px Montserrat, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE (SPL) • ORGANIZED BY LALGARH VILLAGE CLUB', W / 2, H - 24);
+
+            try {
+                const dataUrl = canvas.toDataURL('image/png');
+                const a = document.createElement('a');
+                a.href = dataUrl;
+                a.download = `${safeFile}.png`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch (err) {
+                console.warn('Canvas export fallback:', err);
+                const a = document.createElement('a');
+                a.href = photoSrc;
+                a.download = `${safeFile}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            }
+        };
+
+        function loadCanvasImage(src) {
+            return new Promise((resolve) => {
+                if (!src) { resolve(null); return; }
+                if (src.startsWith('data:image')) {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => resolve(null);
+                    img.src = src;
+                    return;
+                }
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        window.downloadTeamCardImage = async function(teamId) {
+            const st = getTeamStats(teamId);
+            const teamName = st.team.name || st.team.id || 'Franchise';
+            const players = st.boughtEntries;
+
+            const cols = 4;
+            const rows = Math.max(1, Math.ceil(players.length / cols));
+            const cardW = 1080;
+            const headerH = 150;
+            const cellH = 250;
+            const pad = 28;
+            const gap = 18;
+            const cardH = headerH + pad + rows * (cellH + gap) + 50;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = cardW;
+            canvas.height = cardH;
+            const ctx = canvas.getContext('2d');
+
+            // Background Gradient
+            const bg = ctx.createLinearGradient(0, 0, cardW, cardH);
+            bg.addColorStop(0, '#0E1D3B');
+            bg.addColorStop(1, '#050A14');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, cardW, cardH);
+
+            // Gold Border
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(3, 3, cardW - 6, cardH - 6);
+
+            // Header Bar
+            ctx.fillStyle = '#091224';
+            ctx.fillRect(6, 6, cardW - 12, headerH - 6);
+            ctx.fillStyle = '#F4B036';
+            ctx.fillRect(6, headerH - 3, cardW - 12, 3);
+
+            const teamLogoImg = await loadCanvasImage(st.team.logo);
+            if (teamLogoImg) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(28, 25, 100, 100);
+                ctx.drawImage(teamLogoImg, 32, 29, 92, 92);
+            }
+
+            const textStartX = teamLogoImg ? 148 : 34;
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 20px Oswald, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE • SEASON 6 OFFICIAL SQUAD', textStartX, 54);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 46px Oswald, sans-serif';
+            ctx.fillText(teamName.toUpperCase(), textStartX, 102);
+
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = 'bold 19px Montserrat, sans-serif';
+            ctx.fillText(`SQUAD: ${st.count}/13  |  SPENT: ₹${st.spent.toLocaleString('en-IN')}  |  LEFT: ₹${st.remaining.toLocaleString('en-IN')}`, textStartX, 132);
+
+            // Draw Players Grid
+            const cellW = (cardW - pad * 2 - gap * (cols - 1)) / cols;
+            for (let i = 0; i < players.length; i++) {
+                const [pid, info] = players[i];
+                const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
+                const r = Math.floor(i / cols);
+                const c = i % cols;
+                const x = pad + c * (cellW + gap);
+                const y = headerH + pad + r * (cellH + gap);
+
+                ctx.fillStyle = '#112240';
+                ctx.fillRect(x, y, cellW, cellH);
+                ctx.strokeStyle = isU19Player(pl) ? '#E12D39' : '#244075';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, cellW, cellH);
+
+                const pPhoto = await loadCanvasImage(resolvePlayerPhoto(pl));
+                const imgSize = 136;
+                const imgX = x + (cellW - imgSize) / 2;
+                const imgY = y + 12;
+                ctx.fillStyle = '#16294D';
+                ctx.fillRect(imgX, imgY, imgSize, imgSize);
+                if (pPhoto) {
+                    ctx.drawImage(pPhoto, imgX, imgY, imgSize, imgSize);
+                }
+                ctx.strokeStyle = '#F4B036';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(imgX, imgY, imgSize, imgSize);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#F4B036';
+                ctx.font = 'bold 14px Oswald, sans-serif';
+                ctx.fillText(`${info.srNo || pl.srNo || ''} ${isU19Player(pl) ? '• U-19' : ''}`.trim(), x + cellW / 2, y + 170);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 20px Oswald, sans-serif';
+                const displayName = String(info.playerName || pl.name || 'Player').toUpperCase().slice(0, 20);
+                ctx.fillText(displayName, x + cellW / 2, y + 195);
+
+                ctx.fillStyle = '#93c5fd';
+                ctx.font = 'bold 13px Montserrat, sans-serif';
+                ctx.fillText(String(info.skill || pl.skill || 'Player').toUpperCase(), x + cellW / 2, y + 215);
+
+                ctx.fillStyle = '#4ade80';
+                ctx.font = 'bold 19px Oswald, sans-serif';
+                ctx.fillText(`₹${Number(info.amount || 0).toLocaleString('en-IN')}`, x + cellW / 2, y + 240);
+                ctx.textAlign = 'left';
+            }
+
+            // Footer
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 15px Montserrat, sans-serif';
+            ctx.fillText('SPL Season 6 • Organized by Lalgarh Village Club', cardW / 2, cardH - 18);
+
+            const safeTeamFile = teamName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = `SPL6_${safeTeamFile}_Squad.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        };
+
+        function renderFinalEightTeamsShowcase() {
+            const track = document.getElementById('final-eight-teams-track');
+            if (!track) return;
+
+            if (!allTeams || allTeams.length === 0) {
+                track.innerHTML = `<p class="text-xs text-gray-400 py-8 text-center w-full">Loading 8 tournament squads...</p>`;
+                return;
+            }
+
+            const prevScroll = track.scrollLeft;
+            track.innerHTML = allTeams.map((t, idx) => {
+                const st = getTeamStats(t.id);
+                const safeId = window.escapeHtml(t.id);
+                const safeTeamName = window.escapeHtml(t.name || t.id);
+                const logoHtml = t.logo
+                    ? `<img src="${t.logo}" class="w-12 h-12 rounded-xl bg-white p-1 object-contain border-2 border-spl-gold flex-shrink-0 shadow">`
+                    : `<div class="w-12 h-12 rounded-xl bg-premium-800 border-2 border-spl-gold flex items-center justify-center text-spl-gold text-lg flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>`;
+
+                const playersGridHtml = st.boughtEntries.length === 0
+                    ? `<div class="text-center py-10 text-xs text-gray-400 italic">No sold players recorded for this franchise yet.</div>`
+                    : `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                        ${st.boughtEntries.map(([pid, info]) => {
+                            const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
+                            const photo = resolvePlayerPhoto(pl) || 'https://placehold.co/160x160/16294D/F4B036?text=SPL';
+                            const u19 = isU19Player(pl);
+                            const safePid = window.escapeHtml(pid);
+                            const pName = window.escapeHtml(info.playerName || pl.name || 'Player');
+                            const pSkill = window.escapeHtml(info.skill || pl.skill || '');
+                            const pSr = window.escapeHtml(info.srNo || pl.srNo || '');
+                            return `
+                                <div onclick="downloadPlayerPhotoImage('${safePid}', '${safeTeamName.replace(/'/g, "\\'")}')" title="Click to download stamped SOLD TO ${safeTeamName} photo" class="bg-premium-950 border ${u19 ? 'border-spl-red/80' : 'border-premium-700'} hover:border-spl-gold rounded-xl p-1.5 flex flex-col items-center text-center cursor-pointer group transition shadow">
+                                    <div class="relative w-full aspect-square rounded-lg overflow-hidden border border-spl-gold/70 bg-premium-900 mb-1">
+                                        <img src="${photo}" alt="${pName}" onerror="this.onerror=null;this.src='https://placehold.co/160x160/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300">
+                                        <span class="absolute top-0.5 left-0.5 bg-premium-950/90 text-spl-gold font-oswald font-bold text-[8px] px-1 rounded uppercase">${pSr}</span>
+                                        ${u19 ? '<span class="absolute top-0.5 right-0.5 bg-spl-red text-white font-extrabold text-[7px] px-1 rounded uppercase">U-19</span>' : ''}
+                                        <span class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-spl-gold text-sm">
+                                            <i class="fa-solid fa-download"></i>
+                                        </span>
+                                    </div>
+                                    <p class="font-oswald font-bold text-[11px] text-white uppercase leading-tight line-clamp-2 break-words">${pName}</p>
+                                    <p class="text-[9px] text-blue-300 font-semibold truncate w-full">${pSkill}</p>
+                                    <p class="font-oswald font-bold text-[11px] text-green-400 mt-0.5">₹${Number(info.amount || 0).toLocaleString('en-IN')}</p>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>`;
+
+                return `
+                    <div class="w-[330px] sm:w-[440px] lg:w-[490px] flex-shrink-0 bg-gradient-to-b from-premium-800/80 to-premium-950 border-2 border-premium-600 hover:border-spl-gold rounded-2xl p-3.5 sm:p-4 shadow-xl flex flex-col gap-3 transition">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-premium-700">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${logoHtml}
+                                <div class="min-w-0">
+                                    <span class="text-[9px] font-extrabold uppercase tracking-widest text-spl-gold">TEAM #${idx + 1} • SQUAD ${st.count}/13</span>
+                                    <h3 class="font-oswald text-xl sm:text-2xl font-extrabold uppercase text-white truncate leading-tight">${safeTeamName}</h3>
+                                    <p class="text-[11px] font-bold text-gray-300">
+                                        Spent: <span class="text-white">₹${st.spent.toLocaleString('en-IN')}</span> • Left: <span class="text-green-400">₹${st.remaining.toLocaleString('en-IN')}</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="downloadTeamCardImage('${safeId}')" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-[11px] px-2.5 py-1.5 rounded-lg shadow transition flex items-center gap-1 flex-shrink-0 cursor-pointer" title="Download Full Team Squad Poster as Image">
+                                <i class="fa-solid fa-image"></i> <span>Save Pic</span>
+                            </button>
+                        </div>
+                        ${playersGridHtml}
+                    </div>
+                `;
+            }).join('');
+
+            track.scrollLeft = prevScroll;
+        }
+
+        // --- 8 TEAMS COMPLETE SOLD PLAYERS PDF GENERATOR ---
+        function buildSoldTeamsPDFHTML() {
+            const nowLabel = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const totalTeamsCount = allTeams.length;
+            let grandSoldCount = 0;
+            let grandSpent = 0;
+            let grandFine = 0;
+
+            const teamStatsList = allTeams.map(t => {
+                const st = getTeamStats(t.id);
+                grandSoldCount += st.count;
+                grandSpent += st.spent;
+                grandFine += st.totalFine;
+                return st;
+            });
+
+            const summaryRows = teamStatsList.map((st, idx) => `
+                <tr class="border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">
+                    <td class="py-1.5 px-2 font-oswald font-bold text-slate-900">${idx + 1}</td>
+                    <td class="py-1.5 px-2 font-oswald font-bold text-slate-950 uppercase">${window.escapeHtml(st.team.name || st.team.id)}</td>
+                    <td class="py-1.5 px-2 text-center font-bold">${st.count} / 13</td>
+                    <td class="py-1.5 px-2 text-center font-bold ${st.u19Count >= 1 ? 'text-green-700' : 'text-red-600'}">${st.u19Count}</td>
+                    <td class="py-1.5 px-2 text-right font-bold">₹${st.spent.toLocaleString('en-IN')}</td>
+                    <td class="py-1.5 px-2 text-right font-extrabold text-green-700">₹${st.remaining.toLocaleString('en-IN')}</td>
+                    ${isAuctioneerAdmin ? `<td class="py-1.5 px-2 text-right font-bold ${st.totalFine > 0 ? 'text-amber-700' : 'text-slate-400'}">₹${st.totalFine.toLocaleString('en-IN')}</td>` : ''}
+                </tr>
+            `).join('');
+
+            const teamSectionsHtml = teamStatsList.map((st, idx) => {
+                const teamName = st.team.name || st.team.id;
+                const logoHtml = st.team.logo
+                    ? `<img src="${st.team.logo}" class="w-10 h-10 rounded-lg border border-amber-500 object-contain bg-white p-0.5 flex-shrink-0">`
+                    : '';
+
+                const rowsHtml = st.boughtEntries.length === 0
+                    ? `<tr><td colspan="${isAuctioneerAdmin ? 7 : 6}" class="py-3 text-center text-xs text-slate-400 italic">No players sold to this team.</td></tr>`
+                    : st.boughtEntries.map(([pid, info], pIdx) => {
+                        const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
+                        const photo = resolvePlayerPhoto(pl) || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
+                        const u19 = isU19Player(pl);
+                        const panchayat = normalizePanchayat(pl.panchayat || '');
+                        const fineAmt = Number(st.fineByPlayerId[pid] || 0);
+                        return `
+                            <tr class="border-b border-slate-200 ${pIdx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}">
+                                <td class="py-1.5 px-2 text-center font-bold text-slate-700">${pIdx + 1}</td>
+                                <td class="py-1.5 px-2">
+                                    <div class="flex items-center gap-2">
+                                        <img src="${photo}" onerror="this.onerror=null;this.src='https://placehold.co/80x80/16294D/F4B036?text=SPL';" class="w-8 h-8 rounded object-cover object-top border border-amber-500 flex-shrink-0">
+                                        <div>
+                                            <p class="font-oswald font-bold text-slate-950 uppercase text-xs leading-tight">${window.escapeHtml(info.playerName || pl.name || '')}</p>
+                                            <span class="text-[9px] font-bold text-slate-600 uppercase">${window.escapeHtml(info.srNo || pl.srNo || '')}</span>
+                                            ${u19 ? `<span class="ml-1 bg-red-600 text-white text-[8px] font-extrabold px-1 rounded uppercase">U-19${pl.dob ? ` • ${window.escapeHtml(pl.dob)}` : ''}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-1.5 px-2 font-bold text-blue-900 uppercase text-[10px]">${window.escapeHtml(info.skill || pl.skill || '')}</td>
+                                <td class="py-1.5 px-2 text-[10px] text-slate-700">${window.escapeHtml(pl.village || 'Santuri')}${panchayat ? `<br><span class="text-[9px] text-slate-500">${window.escapeHtml(panchayat)}</span>` : ''}</td>
+                                <td class="py-1.5 px-2 text-center text-[10px] font-bold text-slate-700">R${info.round || 1}</td>
+                                <td class="py-1.5 px-2 text-right font-oswald font-extrabold text-green-700 text-xs">₹${Number(info.amount || 0).toLocaleString('en-IN')}</td>
+                                ${isAuctioneerAdmin ? `<td class="py-1.5 px-2 text-right font-oswald font-bold ${fineAmt > 0 ? 'text-amber-700' : 'text-slate-400'} text-xs">₹${fineAmt.toLocaleString('en-IN')}</td>` : ''}
+                            </tr>
+                        `;
+                    }).join('');
+
+                return `
+                    <div class="pdf-team-block border-2 border-slate-900 rounded-xl overflow-hidden mb-4">
+                        <div class="bg-slate-900 text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                ${logoHtml}
+                                <div>
+                                    <p class="text-[9px] font-bold text-amber-400 uppercase tracking-widest">TEAM ${idx + 1} OF ${totalTeamsCount}</p>
+                                    <h3 class="font-oswald text-lg font-extrabold uppercase leading-none">${window.escapeHtml(teamName)}</h3>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase">
+                                <span>Squad: <strong class="text-amber-300">${st.count}/13</strong></span>
+                                <span>U-19: <strong class="text-amber-300">${st.u19Count}</strong></span>
+                                <span>Spent: <strong class="text-white">₹${st.spent.toLocaleString('en-IN')}</strong></span>
+                                <span>Left: <strong class="text-green-400">₹${st.remaining.toLocaleString('en-IN')}</strong></span>
+                                ${isAuctioneerAdmin ? `<span>Fine: <strong class="text-amber-300">₹${st.totalFine.toLocaleString('en-IN')}</strong></span>` : ''}
+                            </div>
+                        </div>
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-800 font-oswald uppercase text-[10px] border-b border-slate-300">
+                                    <th class="py-1.5 px-2 text-center w-8">#</th>
+                                    <th class="py-1.5 px-2">Player Details &amp; SR No</th>
+                                    <th class="py-1.5 px-2">Skill</th>
+                                    <th class="py-1.5 px-2">Village / GP</th>
+                                    <th class="py-1.5 px-2 text-center">Rnd</th>
+                                    <th class="py-1.5 px-2 text-right">Sold Price</th>
+                                    ${isAuctioneerAdmin ? '<th class="py-1.5 px-2 text-right">Fine (50%)</th>' : ''}
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="w-full space-y-4">
+                    <div class="flex items-center justify-between gap-3 pb-2.5 border-b-2 border-slate-900">
+                        <div class="flex items-center gap-2.5">
+                            <img src="https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png" alt="SPL" class="w-11 h-11 rounded-full border-2 border-amber-500 object-contain bg-white p-0.5 flex-shrink-0" onerror="this.style.display='none'">
+                            <div>
+                                <h2 class="font-oswald text-xl sm:text-2xl font-extrabold uppercase text-slate-950 leading-none">SPL SEASON 6 — OFFICIAL 8 TEAMS FINAL SQUADS</h2>
+                                <p class="text-[10px] text-slate-600 font-bold uppercase tracking-wider mt-1">Complete Sold Players List with Prices &amp; Details • Generated: ${nowLabel}</p>
+                            </div>
+                        </div>
+                        <div class="text-right text-[10px] font-bold uppercase">
+                            <span class="inline-block bg-slate-900 text-amber-400 font-oswald text-xs px-2.5 py-1 rounded">Teams: ${totalTeamsCount} | Sold: ${grandSoldCount}</span>
+                            <p class="text-slate-700 mt-1">Total Spent: ₹${grandSpent.toLocaleString('en-IN')}${(isAuctioneerAdmin && grandFine > 0) ? ` | Fine: ₹${grandFine.toLocaleString('en-IN')}` : ''}</p>
+                        </div>
+                    </div>
+
+                    <!-- Master 8-Team Purse Summary Table -->
+                    <div class="border border-slate-300 rounded-xl overflow-hidden">
+                        <div class="bg-amber-400 text-slate-950 font-oswald font-extrabold text-xs uppercase tracking-wider px-3 py-1.5">
+                            Master Franchise Summary (${totalTeamsCount} Teams)
+                        </div>
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-800 font-oswald uppercase text-[10px] border-b border-slate-300">
+                                    <th class="py-1.5 px-2">#</th>
+                                    <th class="py-1.5 px-2">Franchise Name</th>
+                                    <th class="py-1.5 px-2 text-center">Squad</th>
+                                    <th class="py-1.5 px-2 text-center">U-19</th>
+                                    <th class="py-1.5 px-2 text-right">Actual Spent</th>
+                                    <th class="py-1.5 px-2 text-right">Money Left</th>
+                                    ${isAuctioneerAdmin ? '<th class="py-1.5 px-2 text-right">Fine (50%)</th>' : ''}
+                                </tr>
+                            </thead>
+                            <tbody>${summaryRows}</tbody>
+                        </table>
+                    </div>
+
+                    <!-- Detailed 8 Teams Squad Tables -->
+                    <div>${teamSectionsHtml}</div>
+                </div>
+            `;
+        }
+
+        window.renderSoldTeamsPDFSheet = function() {
+            const sheet = document.getElementById('sold-teams-pdf-sheet');
+            const sub = document.getElementById('sold-teams-pdf-sub');
+            if (!sheet) return;
+            const totalSold = Object.keys(liveState.soldPlayers || {}).length;
+            if (sub) sub.textContent = `${allTeams.length} Official Teams • ${totalSold} Sold Players • Complete Details & Sold Prices`;
+            sheet.innerHTML = buildSoldTeamsPDFHTML();
+        };
+
+        window.openSoldTeamsPDFModal = function() {
+            const modal = document.getElementById('sold-teams-pdf-modal');
+            if (!modal) return;
+            renderSoldTeamsPDFSheet();
+            modal.classList.remove('hidden');
+        };
+
+        window.closeSoldTeamsPDFModal = function() {
+            document.body.classList.remove('printing-sold-teams-pdf');
+            document.getElementById('sold-teams-pdf-modal')?.classList.add('hidden');
+        };
+
+        window.printSoldTeamsPDF = function() {
+            document.body.classList.add('printing-sold-teams-pdf');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    document.body.classList.remove('printing-sold-teams-pdf');
+                }, 400);
+            }, 120);
+        };
+
+        window.downloadSoldTeamsPDFHTML = function() {
+            const sheetHtml = buildSoldTeamsPDFHTML();
+            const fullDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPL Season 6 - Official 8 Teams Sold Players List</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 portrait; margin: 5mm; }
+body { font-family: 'Montserrat', sans-serif; background: #ffffff; color: #0f172a; margin: 0; padding: 6mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.font-oswald { font-family: 'Oswald', sans-serif; }
+.pdf-team-block { break-inside: avoid; page-break-inside: avoid; }
+@media print { body { padding: 0; } .no-print { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:12px;display:flex;justify-content:flex-end;gap:8px;">
+<button onclick="window.print()" style="background:#16a34a;color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:8px;cursor:pointer;">Save as PDF / Print (8 Teams List)</button>
+</div>
+${sheetHtml}
+</body>
+</html>`;
+            const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SPL_Season6_8_Teams_Sold_Players_List.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // --- FRANCHISE PAYMENT TO ORGANIZING COMMITTEE PDF GENERATOR ---
+        function buildCommitteePaymentPDFHTML() {
+            const nowLabel = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const entryFee = Math.max(0, parseInt(document.getElementById('committee-entry-fee-input')?.value || '4000', 10) || 0);
+            const advancePaid = Math.max(0, parseInt(document.getElementById('committee-advance-input')?.value || '0', 10) || 0);
+
+            let grandEntry = 0;
+            let grandAuctionFee = 0;
+            let grandActualSpent = 0;
+            let grandOverPurse = 0;
+            let grandFine = 0;
+            let grandGrossPayable = 0;
+            let grandNetDue = 0;
+
+            const rowsData = allTeams.map((t, idx) => {
+                const st = getTeamStats(t.id);
+                const auctionPurseFee = st.totalPurse; // ₹8,000 standard
+                const grossPayable = entryFee + auctionPurseFee + st.overPurse + st.totalFine;
+                const netDue = Math.max(0, grossPayable - advancePaid);
+
+                grandEntry += entryFee;
+                grandAuctionFee += auctionPurseFee;
+                grandActualSpent += st.spent;
+                grandOverPurse += st.overPurse;
+                grandFine += st.totalFine;
+                grandGrossPayable += grossPayable;
+                grandNetDue += netDue;
+
+                return { idx, st, entryFee, auctionPurseFee, grossPayable, netDue };
+            });
+
+            const summaryTableRows = rowsData.map(({ idx, st, entryFee: ef, auctionPurseFee, grossPayable, netDue }) => `
+                <tr class="border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">
+                    <td class="py-2 px-2 font-oswald font-bold text-slate-900">${idx + 1}</td>
+                    <td class="py-2 px-2">
+                        <p class="font-oswald font-bold text-slate-950 uppercase leading-tight">${window.escapeHtml(st.team.name || st.team.id)}</p>
+                        <p class="text-[9px] text-slate-500 font-semibold">Squad: ${st.count}/13 • Left: ₹${st.remaining.toLocaleString('en-IN')}</p>
+                    </td>
+                    <td class="py-2 px-2 text-right font-bold text-blue-900">₹${st.spent.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-2 text-right font-semibold text-slate-800">₹${ef.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-2 text-right font-semibold text-slate-800">₹${auctionPurseFee.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-2 text-right font-bold ${st.overPurse > 0 ? 'text-red-700' : 'text-slate-400'}">₹${st.overPurse.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-2 text-right font-bold ${st.totalFine > 0 ? 'text-amber-700' : 'text-slate-400'}">₹${st.totalFine.toLocaleString('en-IN')}</td>
+                    <td class="py-2 px-2 text-right font-oswald font-extrabold text-slate-950 text-sm">₹${grossPayable.toLocaleString('en-IN')}</td>
+                    ${advancePaid > 0 ? `<td class="py-2 px-2 text-right font-oswald font-extrabold text-green-700 text-sm">₹${netDue.toLocaleString('en-IN')}</td>` : ''}
+                </tr>
+            `).join('');
+
+            const detailedTeamBills = rowsData.map(({ idx, st, entryFee: ef, auctionPurseFee, grossPayable, netDue }) => {
+                const teamName = st.team.name || st.team.id;
+                const playerRows = st.boughtEntries.length === 0
+                    ? `<tr><td colspan="5" class="py-2 text-center text-[10px] text-slate-400 italic">No players purchased yet.</td></tr>`
+                    : st.boughtEntries.map(([pid, info], pIdx) => {
+                        const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
+                        const fineAmt = Number(st.fineByPlayerId[pid] || 0);
+                        return `
+                            <tr class="border-b border-slate-200 ${pIdx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}">
+                                <td class="py-1 px-2 text-center font-bold text-slate-700">${pIdx + 1}</td>
+                                <td class="py-1 px-2 font-oswald font-bold text-slate-950 uppercase">${window.escapeHtml(info.playerName || pl.name || '')} <span class="text-[9px] text-slate-500 font-sans">(${window.escapeHtml(info.srNo || pl.srNo || '')})</span></td>
+                                <td class="py-1 px-2 text-center font-bold text-slate-600">R${info.round || 1}</td>
+                                <td class="py-1 px-2 text-right font-bold text-slate-900">₹${Number(info.amount || 0).toLocaleString('en-IN')}</td>
+                                <td class="py-1 px-2 text-right font-bold ${fineAmt > 0 ? 'text-amber-700' : 'text-slate-400'}">₹${fineAmt.toLocaleString('en-IN')}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                return `
+                    <div class="pdf-team-block border-2 border-slate-900 rounded-xl overflow-hidden mb-4">
+                        <div class="bg-slate-900 text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="text-[9px] font-bold text-amber-400 uppercase tracking-widest">PAYMENT STATEMENT • FRANCHISE #${idx + 1}</p>
+                                <h3 class="font-oswald text-lg font-extrabold uppercase leading-none">${window.escapeHtml(teamName)}</h3>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[9px] uppercase font-bold text-amber-300">${advancePaid > 0 ? 'Net Balance Due to Committee' : 'Total Payable to Committee'}</p>
+                                <p class="font-oswald text-xl font-extrabold text-green-400 leading-none">₹${(advancePaid > 0 ? netDue : grossPayable).toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-2 bg-amber-50 border-b border-slate-300 text-center text-[10px]">
+                            <div class="bg-white border border-slate-200 rounded p-1.5">
+                                <p class="text-slate-500 font-bold uppercase">Entry Fee</p>
+                                <p class="font-oswald font-extrabold text-slate-900 text-sm">₹${ef.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded p-1.5">
+                                <p class="text-slate-500 font-bold uppercase">Auction Purse</p>
+                                <p class="font-oswald font-extrabold text-slate-900 text-sm">₹${auctionPurseFee.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded p-1.5">
+                                <p class="text-slate-500 font-bold uppercase">Over-Purse Buy</p>
+                                <p class="font-oswald font-extrabold ${st.overPurse > 0 ? 'text-red-700' : 'text-slate-400'} text-sm">₹${st.overPurse.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-white border border-slate-200 rounded p-1.5">
+                                <p class="text-slate-500 font-bold uppercase">50% Fine</p>
+                                <p class="font-oswald font-extrabold ${st.totalFine > 0 ? 'text-amber-700' : 'text-slate-400'} text-sm">₹${st.totalFine.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-slate-900 border border-amber-400 rounded p-1.5">
+                                <p class="text-amber-300 font-bold uppercase">${advancePaid > 0 ? 'Net Due' : 'Total Payable'}</p>
+                                <p class="font-oswald font-extrabold text-green-400 text-sm">₹${(advancePaid > 0 ? netDue : grossPayable).toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+
+                        <table class="w-full text-left border-collapse text-[10.5px]">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-800 font-oswald uppercase text-[9.5px] border-b border-slate-300">
+                                    <th class="py-1 px-2 text-center w-8">#</th>
+                                    <th class="py-1 px-2">Bought Player (SR No)</th>
+                                    <th class="py-1 px-2 text-center">Rnd</th>
+                                    <th class="py-1 px-2 text-right">Sold Price</th>
+                                    <th class="py-1 px-2 text-right">Fine (50%)</th>
+                                </tr>
+                            </thead>
+                            <tbody>${playerRows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="w-full space-y-4">
+                    <div class="flex items-center justify-between gap-3 pb-2.5 border-b-2 border-slate-900">
+                        <div class="flex items-center gap-2.5">
+                            <img src="https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png" alt="SPL" class="w-11 h-11 rounded-full border-2 border-amber-500 object-contain bg-white p-0.5 flex-shrink-0" onerror="this.style.display='none'">
+                            <div>
+                                <h2 class="font-oswald text-xl sm:text-2xl font-extrabold uppercase text-slate-950 leading-none">SPL SEASON 6 — FRANCHISE PAYMENT TO COMMITTEE</h2>
+                                <p class="text-[10px] text-slate-600 font-bold uppercase tracking-wider mt-1">Organizing Committee: Lalgarh Village Club • Generated: ${nowLabel}</p>
+                            </div>
+                        </div>
+                        <div class="text-right text-[10px] font-bold uppercase">
+                            <span class="inline-block bg-slate-900 text-amber-400 font-oswald text-xs px-2.5 py-1 rounded">Grand Total: ₹${(advancePaid > 0 ? grandNetDue : grandGrossPayable).toLocaleString('en-IN')}</span>
+                            <p class="text-slate-600 mt-1">50% Fine applies strictly on buys above ₹8,000 purse</p>
+                        </div>
+                    </div>
+
+                    <!-- Master Committee Payment Summary Table -->
+                    <div class="border-2 border-slate-900 rounded-xl overflow-hidden">
+                        <div class="bg-amber-400 text-slate-950 font-oswald font-extrabold text-xs uppercase tracking-wider px-3 py-1.5">
+                            Master Franchise Billing Summary (${allTeams.length} Teams)
+                        </div>
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-800 font-oswald uppercase text-[10px] border-b border-slate-300">
+                                    <th class="py-2 px-2">#</th>
+                                    <th class="py-2 px-2">Franchise</th>
+                                    <th class="py-2 px-2 text-right text-blue-900">Actual Spent</th>
+                                    <th class="py-2 px-2 text-right">Entry Fee</th>
+                                    <th class="py-2 px-2 text-right">Purse Fee</th>
+                                    <th class="py-2 px-2 text-right">Over-Purse</th>
+                                    <th class="py-2 px-2 text-right">Fine (50%)</th>
+                                    <th class="py-2 px-2 text-right">Total Payable</th>
+                                    ${advancePaid > 0 ? '<th class="py-2 px-2 text-right text-green-700">Net Due</th>' : ''}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${summaryTableRows}
+                                <tr class="bg-slate-900 text-white font-oswald font-extrabold text-xs">
+                                    <td colspan="2" class="py-2 px-2 uppercase">GRAND TOTAL (${allTeams.length} TEAMS)</td>
+                                    <td class="py-2 px-2 text-right text-blue-300">₹${grandActualSpent.toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right">₹${grandEntry.toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right">₹${grandAuctionFee.toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right text-red-300">₹${grandOverPurse.toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right text-amber-300">₹${grandFine.toLocaleString('en-IN')}</td>
+                                    <td class="py-2 px-2 text-right text-amber-400 text-sm">₹${grandGrossPayable.toLocaleString('en-IN')}</td>
+                                    ${advancePaid > 0 ? `<td class="py-2 px-2 text-right text-green-400 text-sm">₹${grandNetDue.toLocaleString('en-IN')}</td>` : ''}
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Individual Team Billing Statements -->
+                    <div>${detailedTeamBills}</div>
+
+                    <!-- Signature Footer -->
+                    <div class="pt-6 mt-4 border-t border-slate-300 grid grid-cols-2 gap-6 text-[10px] font-bold uppercase text-slate-600">
+                        <div>
+                            <div class="border-b border-slate-400 w-48 mb-1 h-6"></div>
+                            <p>Treasurer / Secretary • Lalgarh Village Club</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="border-b border-slate-400 w-48 ml-auto mb-1 h-6"></div>
+                            <p>SPL Season 6 Auction Committee</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.renderCommitteePaymentPDFSheet = function() {
+            const sheet = document.getElementById('committee-payment-pdf-sheet');
+            const sub = document.getElementById('committee-payment-pdf-sub');
+            if (!sheet) return;
+            const entryFee = Math.max(0, parseInt(document.getElementById('committee-entry-fee-input')?.value || '4000', 10) || 0);
+            const adv = Math.max(0, parseInt(document.getElementById('committee-advance-input')?.value || '0', 10) || 0);
+            if (sub) sub.textContent = `${allTeams.length} Franchises • Entry ₹${entryFee.toLocaleString('en-IN')} + Purse ₹8,000 + Over-Purse + 50% Fine${adv > 0 ? ` (Less ₹${adv.toLocaleString('en-IN')} Adv)` : ''}`;
+            sheet.innerHTML = buildCommitteePaymentPDFHTML();
+        };
+
+        window.openCommitteePaymentPDFModal = function() {
+            if (!isAuctioneerAdmin) {
+                showNotice('Committee Payment PDF is restricted to Admin only. Please log in via Admin Login.', 'Admin Access Required');
+                return;
+            }
+            const modal = document.getElementById('committee-payment-pdf-modal');
+            if (!modal) return;
+            renderCommitteePaymentPDFSheet();
+            modal.classList.remove('hidden');
+        };
+
+        window.closeCommitteePaymentPDFModal = function() {
+            document.body.classList.remove('printing-committee-pdf');
+            document.getElementById('committee-payment-pdf-modal')?.classList.add('hidden');
+        };
+
+        window.printCommitteePaymentPDF = function() {
+            if (!isAuctioneerAdmin) return;
+            document.body.classList.add('printing-committee-pdf');
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => {
+                    document.body.classList.remove('printing-committee-pdf');
+                }, 400);
+            }, 120);
+        };
+
+        window.downloadCommitteePaymentHTML = function() {
+            if (!isAuctioneerAdmin) return;
+            const sheetHtml = buildCommitteePaymentPDFHTML();
+            const fullDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPL Season 6 - Franchise Payment to Organizing Committee</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<style>
+@page { size: A4 portrait; margin: 5mm; }
+body { font-family: 'Montserrat', sans-serif; background: #ffffff; color: #0f172a; margin: 0; padding: 6mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.font-oswald { font-family: 'Oswald', sans-serif; }
+.pdf-team-block { break-inside: avoid; page-break-inside: avoid; }
+@media print { body { padding: 0; } .no-print { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:12px;display:flex;justify-content:flex-end;gap:8px;">
+<button onclick="window.print()" style="background:#16a34a;color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:8px;cursor:pointer;">Save as PDF / Print (Committee Payment)</button>
+</div>
+${sheetHtml}
+</body>
+</html>`;
+            const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SPL_Season6_Committee_Payment_Statement.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        // --- SQUAD INSPECTOR MODAL (WITH CLICKABLE STAMPED PLAYER PHOTO DOWNLOAD) ---
         window.openTeamSquadModal = function(teamId) {
             const st = getTeamStats(teamId);
+            const safeTeamName = window.escapeHtml(st.team.name || st.team.id);
             document.getElementById('squad-modal-title').textContent = `${st.team.name || st.team.id}`;
-            document.getElementById('squad-modal-subtitle').textContent = `Squad: ${st.count}/13 | Actual Spent: ₹${st.spent.toLocaleString('en-IN')} | Purse Left: ₹${st.remaining.toLocaleString('en-IN')} | Fine (50%): ₹${st.totalFine.toLocaleString('en-IN')} | U-19: ${st.u19Count}`;
+            document.getElementById('squad-modal-subtitle').textContent = isAuctioneerAdmin
+                ? `Squad: ${st.count}/13 | Actual Spent: ₹${st.spent.toLocaleString('en-IN')} | Purse Left: ₹${st.remaining.toLocaleString('en-IN')} | Fine (50%): ₹${st.totalFine.toLocaleString('en-IN')} | U-19: ${st.u19Count}`
+                : `Squad: ${st.count}/13 | Actual Spent: ₹${st.spent.toLocaleString('en-IN')} | Purse Left: ₹${st.remaining.toLocaleString('en-IN')} | U-19: ${st.u19Count}`;
 
             const body = document.getElementById('squad-modal-body');
             if (st.boughtEntries.length === 0) {
                 body.innerHTML = `<p class="text-center text-gray-400 text-sm py-8">No players bought yet by this franchise.</p>`;
             } else {
                 body.innerHTML = `
+                    <p class="text-[11px] text-amber-300 font-semibold mb-1"><i class="fa-solid fa-download mr-1"></i> Click any player's photo to download their stamped <strong>SOLD TO ${safeTeamName}</strong> image.</p>
                     <div class="overflow-x-auto rounded-xl border border-premium-700">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead>
                                 <tr class="bg-premium-950 text-spl-gold font-oswald uppercase tracking-wider border-b border-premium-700">
                                     <th class="py-2.5 px-3">#</th>
-                                    <th class="py-2.5 px-3">Player</th>
+                                    <th class="py-2.5 px-3">Player (Click Photo)</th>
                                     <th class="py-2.5 px-3 text-right">Actual Sold</th>
-                                    <th class="py-2.5 px-3 text-right text-amber-300">Fine (50%)</th>
+                                    ${isAuctioneerAdmin ? '<th class="py-2.5 px-3 text-right text-amber-300">Fine (50%)</th>' : ''}
                                     ${isAuctioneerAdmin ? '<th class="py-2.5 px-3 text-right">Action</th>' : ''}
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-premium-800">
                                 ${st.boughtEntries.map(([pid, info], idx) => {
                                     const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
-                                    const fineAmt = Number(info.fine ?? info.penalty) || 0;
+                                    const fineAmt = Number(st.fineByPlayerId[pid] || 0);
+                                    const photo = resolvePlayerPhoto(pl) || 'https://placehold.co/100x100/16294D/F4B036?text=SPL';
+                                    const safePid = window.escapeHtml(pid);
                                     return `
                                         <tr class="bg-premium-950/60 hover:bg-premium-800/40">
                                             <td class="py-2.5 px-3 font-oswald font-bold text-spl-gold">${idx + 1}</td>
                                             <td class="py-2.5 px-3">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="text-[10px] font-bold text-spl-gold uppercase">${window.escapeHtml(info.srNo || pl.srNo || '')}</span>
-                                                    ${isU19Player(pl) ? '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 rounded uppercase">U-19</span>' : ''}
+                                                <div class="flex items-center gap-2.5">
+                                                    <button type="button" onclick="downloadPlayerPhotoImage('${safePid}', '${safeTeamName.replace(/'/g, "\\'")}')" title="Download stamped SOLD TO ${safeTeamName} photo" class="relative w-11 h-11 rounded-lg overflow-hidden border border-spl-gold flex-shrink-0 group cursor-pointer">
+                                                        <img src="${photo}" onerror="this.onerror=null;this.src='https://placehold.co/100x100/16294D/F4B036?text=SPL';" class="w-full h-full object-cover object-top">
+                                                        <span class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-spl-gold text-xs"><i class="fa-solid fa-download"></i></span>
+                                                    </button>
+                                                    <div class="min-w-0">
+                                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                                            <span class="text-[10px] font-bold text-spl-gold uppercase">${window.escapeHtml(info.srNo || pl.srNo || '')}</span>
+                                                            ${isU19Player(pl) ? '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 rounded uppercase">U-19</span>' : ''}
+                                                        </div>
+                                                        <p class="font-oswald font-bold text-white text-sm sm:text-base">${window.escapeHtml(info.playerName || pl.name || '')}</p>
+                                                        <p class="text-[11px] text-gray-400">${window.escapeHtml(info.skill || pl.skill || '')}</p>
+                                                    </div>
                                                 </div>
-                                                <p class="font-oswald font-bold text-white text-sm sm:text-base">${window.escapeHtml(info.playerName || pl.name || '')}</p>
-                                                <p class="text-[11px] text-gray-400">${window.escapeHtml(info.skill || pl.skill || '')}</p>
                                             </td>
                                             <td class="py-2.5 px-3 text-right font-oswald font-bold text-green-400 text-base">₹${Number(info.amount || 0).toLocaleString('en-IN')}</td>
-                                            <td class="py-2.5 px-3 text-right font-oswald font-bold ${fineAmt > 0 ? 'text-amber-300' : 'text-gray-500'} text-base">₹${fineAmt.toLocaleString('en-IN')}</td>
-                                            ${isAuctioneerAdmin ? `<td class="py-2.5 px-3 text-right"><button type="button" onclick="adminRevertSoldPlayer('${window.escapeHtml(pid)}')" class="bg-red-700 hover:bg-red-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded transition cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i> Revert</button></td>` : ''}
+                                            ${isAuctioneerAdmin ? `<td class="py-2.5 px-3 text-right font-oswald font-bold ${fineAmt > 0 ? 'text-amber-300' : 'text-gray-500'} text-base">₹${fineAmt.toLocaleString('en-IN')}</td>` : ''}
+                                            ${isAuctioneerAdmin ? `<td class="py-2.5 px-3 text-right"><button type="button" onclick="adminRevertSoldPlayer('${safePid}')" class="bg-red-700 hover:bg-red-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded transition cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i> Revert</button></td>` : ''}
                                         </tr>
                                     `;
                                 }).join('')}
@@ -2182,8 +4000,11 @@
             document.getElementById('nav-admin-login-btn')?.classList.toggle('hidden', isAuctioneerAdmin);
             document.getElementById('nav-admin-logout-btn')?.classList.toggle('hidden', !isAuctioneerAdmin);
             document.getElementById('nav-export-btn')?.classList.toggle('hidden', !isAuctioneerAdmin);
+            document.getElementById('nav-committee-pdf-btn')?.classList.toggle('hidden', !isAuctioneerAdmin);
+            document.getElementById('showcase-committee-pdf-btn')?.classList.toggle('hidden', !isAuctioneerAdmin);
             document.getElementById('admin-manual-console')?.classList.toggle('hidden', !isAuctioneerAdmin);
             document.getElementById('admin-live-stream-panel')?.classList.toggle('hidden', !isAuctioneerAdmin);
+            if (!isAuctioneerAdmin) closeCommitteePaymentPDFModal();
 
             const mainEl = document.getElementById('main-arena-container');
             const splitWrap = document.getElementById('stage-admin-split-wrapper');
@@ -2217,6 +4038,7 @@
 
             renderSoldMarquee();
             renderHighestSoldSpotlight();
+            renderFinalEightTeamsShowcase();
             renderHeroStage();
             renderPurseAlertBoard();
             renderLiveCoverageSection();
@@ -2301,35 +4123,484 @@
             `;
         }
 
+        function getTop10SoldBids() {
+            return Object.entries(liveState.soldPlayers || {})
+                .map(([pid, info]) => ({ pid, ...info }))
+                .sort((a, b) => {
+                    const diff = (Number(b.amount) || 0) - (Number(a.amount) || 0);
+                    if (diff !== 0) return diff;
+                    return (Number(a.soldAt) || 0) - (Number(b.soldAt) || 0);
+                })
+                .slice(0, 10);
+        }
+
+        // Download Individual Top-10 Bid Poster (1080x1350 4:5 Portrait — Ready for Instagram & Facebook)
+        window.downloadTopBidSocialPoster = async function(playerId, rank = 1) {
+            const p = approvedPlayers.find(x => String(x.id) === String(playerId)) || (liveState.soldPlayers || {})[playerId] || {};
+            const soldInfo = (liveState.soldPlayers || {})[playerId] || {};
+            const teamObj = soldInfo.teamId ? allTeams.find(t => String(t.id) === String(soldInfo.teamId)) : null;
+
+            const pName = p.name || soldInfo.playerName || 'Player';
+            const srNo = p.srNo || soldInfo.srNo || 'SR';
+            const skill = p.skill || soldInfo.skill || 'Player';
+            const village = p.village || 'Santuri';
+            const panchayat = normalizePanchayat(p.panchayat || '');
+            const u19 = isU19Player(p);
+            const teamName = teamObj?.name || soldInfo.teamName || 'SPL Franchise';
+            const soldPrice = Number(soldInfo.amount || 0);
+            const safeFile = `SPL6_TopBid_Rank${rank}_${pName}_InstaFB`.replace(/[^a-zA-Z0-9_-]+/g, '_');
+
+            let photoSrc = resolvePlayerPhoto(p);
+            if (!photoSrc && playerId) {
+                await ensureActivePlayerPhotoLoaded(playerId);
+                photoSrc = resolvePlayerPhoto(p);
+            }
+
+            const splLogoUrl = 'https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png';
+            const [playerImg, teamLogoImg, splLogoImg] = await Promise.all([
+                loadCanvasImage(photoSrc),
+                loadCanvasImage(teamObj?.logo || ''),
+                loadCanvasImage(splLogoUrl)
+            ]);
+
+            const W = 1080;
+            const H = 1350;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            // 1. Premium Instagram/Facebook Broadcast Background
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, rank === 1 ? '#291903' : '#102247');
+            bgGrad.addColorStop(0.5, '#091328');
+            bgGrad.addColorStop(1, '#040812');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // Ambient radial gold glow
+            const glow = ctx.createRadialGradient(W / 2, 420, 60, W / 2, 420, 560);
+            glow.addColorStop(0, 'rgba(244, 176, 54, 0.28)');
+            glow.addColorStop(1, 'rgba(244, 176, 54, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, W, H);
+
+            // Outer Gold Frame
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(5, 5, W - 10, H - 10);
+
+            // 2. Top Header Ribbon
+            ctx.fillStyle = '#060C19';
+            ctx.fillRect(10, 10, W - 20, 134);
+            ctx.fillStyle = '#F4B036';
+            ctx.fillRect(10, 142, W - 20, 4);
+
+            if (splLogoImg) {
+                ctx.save();
+                drawRoundedRectPath(ctx, 34, 24, 104, 104, 52);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.clip();
+                drawContainImage(ctx, splLogoImg, 42, 32, 88, 88);
+                ctx.restore();
+                ctx.strokeStyle = '#F4B036';
+                ctx.lineWidth = 3.5;
+                drawRoundedRectPath(ctx, 34, 24, 104, 104, 52);
+                ctx.stroke();
+            }
+
+            const hdrX = splLogoImg ? 160 : 38;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 42px Oswald, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE', hdrX, 72);
+            ctx.fillStyle = '#F4B036';
+            ctx.font = '800 21px Montserrat, sans-serif';
+            ctx.fillText('SEASON 6 • TOP 10 MEGA AUCTION BIDS', hdrX, 112);
+
+            // Rank Pill (Top Right)
+            drawRoundedRectPath(ctx, W - 246, 30, 212, 92, 18);
+            ctx.fillStyle = rank === 1 ? '#F4B036' : '#E12D39';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = rank === 1 ? '#050A14' : '#fde68a';
+            ctx.font = '800 17px Montserrat, sans-serif';
+            ctx.fillText(rank === 1 ? '★ HIGHEST BUY' : 'TOP 10 BID', W - 140, 62);
+            ctx.fillStyle = rank === 1 ? '#050A14' : '#ffffff';
+            ctx.font = 'bold 44px Oswald, sans-serif';
+            ctx.fillText(`RANK #${rank}`, W - 140, 110);
+            ctx.textAlign = 'left';
+
+            // 3. Large Portrait Photo Box
+            const pX = 48;
+            const pY = 174;
+            const pW = W - 96;
+            const pH = 710;
+
+            ctx.save();
+            drawRoundedRectPath(ctx, pX, pY, pW, pH, 28);
+            ctx.fillStyle = '#16294D';
+            ctx.fill();
+            ctx.clip();
+            if (playerImg) {
+                drawCoverImage(ctx, playerImg, pX, pY, pW, pH, true);
+            }
+            const shade = ctx.createLinearGradient(0, pY + pH - 220, 0, pY + pH);
+            shade.addColorStop(0, 'rgba(5, 10, 20, 0)');
+            shade.addColorStop(1, 'rgba(5, 10, 20, 0.92)');
+            ctx.fillStyle = shade;
+            ctx.fillRect(pX, pY + pH - 220, pW, 220);
+            ctx.restore();
+
+            ctx.strokeStyle = rank === 1 ? '#FDE047' : '#F4B036';
+            ctx.lineWidth = 5;
+            drawRoundedRectPath(ctx, pX, pY, pW, pH, 28);
+            ctx.stroke();
+
+            // SR No & U-19 Badges on Photo Top-Left
+            drawRoundedRectPath(ctx, pX + 22, pY + 22, 150, 48, 12);
+            ctx.fillStyle = 'rgba(5, 10, 20, 0.92)';
+            ctx.fill();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 26px Oswald, sans-serif';
+            ctx.fillText(String(srNo).toUpperCase(), pX + 97, pY + 55);
+
+            if (u19) {
+                drawRoundedRectPath(ctx, pX + 186, pY + 22, 130, 48, 24);
+                ctx.fillStyle = '#E12D39';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 24px Oswald, sans-serif';
+                ctx.fillText('★ U-19', pX + 251, pY + 55);
+            }
+
+            // Angled SOLD TO + Team Logo Stamp (Top Right of Photo)
+            ctx.save();
+            ctx.translate(pX + pW - 180, pY + 118);
+            ctx.rotate(-0.13);
+            drawRoundedRectPath(ctx, -158, -80, 316, 160, 22);
+            ctx.fillStyle = 'rgba(21, 128, 61, 0.95)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            if (teamLogoImg) {
+                ctx.save();
+                drawRoundedRectPath(ctx, -138, -56, 112, 112, 16);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.clip();
+                drawContainImage(ctx, teamLogoImg, -132, -50, 100, 100);
+                ctx.restore();
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#FDE047';
+                ctx.font = '800 20px Montserrat, sans-serif';
+                ctx.fillText('SOLD TO', -12, -14);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 34px Oswald, sans-serif';
+                ctx.fillText(teamName.toUpperCase().slice(0, 11), -12, 26);
+                ctx.fillStyle = '#bbf7d0';
+                ctx.font = 'bold 24px Oswald, sans-serif';
+                ctx.fillText(`₹${soldPrice.toLocaleString('en-IN')}`, -12, 58);
+            } else {
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#FDE047';
+                ctx.font = '800 20px Montserrat, sans-serif';
+                ctx.fillText('SOLD TO', 0, -24);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 38px Oswald, sans-serif';
+                ctx.fillText(teamName.toUpperCase().slice(0, 14), 0, 20);
+                ctx.fillStyle = '#bbf7d0';
+                ctx.font = 'bold 26px Oswald, sans-serif';
+                ctx.fillText(`₹${soldPrice.toLocaleString('en-IN')}`, 0, 56);
+            }
+            ctx.restore();
+
+            // Skill Pill on Photo Bottom-Left
+            drawRoundedRectPath(ctx, pX + 24, pY + pH - 72, 240, 48, 24);
+            ctx.fillStyle = '#E12D39';
+            ctx.fill();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 26px Oswald, sans-serif';
+            ctx.fillText(String(skill).toUpperCase(), pX + 144, pY + pH - 39);
+
+            // 4. Player Name & Location
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 62px Oswald, sans-serif';
+            ctx.fillText(String(pName).toUpperCase().slice(0, 24), W / 2, 962);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 24px Montserrat, sans-serif';
+            const locText = panchayat ? `${village} • ${panchayat}` : village;
+            ctx.fillText(locText.toUpperCase(), W / 2, 1004);
+
+            // 5. Bottom Franchise + Record Bid Banner
+            const bX = 48;
+            const bY = 1040;
+            const bW = W - 96;
+            const bH = 216;
+            const bGrad = ctx.createLinearGradient(bX, bY, bX + bW, bY);
+            bGrad.addColorStop(0, '#064e3b');
+            bGrad.addColorStop(0.55, '#0b2239');
+            bGrad.addColorStop(1, '#261804');
+            drawRoundedRectPath(ctx, bX, bY, bW, bH, 26);
+            ctx.fillStyle = bGrad;
+            ctx.fill();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 4.5;
+            ctx.stroke();
+
+            // Team Logo
+            const lSize = 156;
+            ctx.save();
+            drawRoundedRectPath(ctx, bX + 30, bY + 30, lSize, lSize, 22);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.clip();
+            if (teamLogoImg) {
+                drawContainImage(ctx, teamLogoImg, bX + 38, bY + 38, lSize - 16, lSize - 16);
+            } else {
+                ctx.fillStyle = '#0D182F';
+                ctx.textAlign = 'center';
+                ctx.font = 'bold 46px Oswald, sans-serif';
+                ctx.fillText(String(teamObj?.id || 'SPL').toUpperCase().slice(0, 4), bX + 30 + lSize / 2, bY + 124);
+            }
+            ctx.restore();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 3.5;
+            drawRoundedRectPath(ctx, bX + 30, bY + 30, lSize, lSize, 22);
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#4ade80';
+            ctx.font = '800 22px Montserrat, sans-serif';
+            ctx.fillText(`TOP #${rank} BID • SOLD TO`, bX + 214, bY + 72);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 48px Oswald, sans-serif';
+            ctx.fillText(teamName.toUpperCase().slice(0, 17), bX + 214, bY + 132);
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = '700 20px Montserrat, sans-serif';
+            ctx.fillText('SPL SEASON 6 OFFICIAL SQUAD', bX + 214, bY + 174);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#fde68a';
+            ctx.font = '800 20px Montserrat, sans-serif';
+            ctx.fillText('SOLD PRICE', bX + bW - 34, bY + 76);
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 68px Oswald, sans-serif';
+            ctx.fillText(`₹${soldPrice.toLocaleString('en-IN')}`, bX + bW - 34, bY + 154);
+
+            // 6. Footer Tagline
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 20px Montserrat, sans-serif';
+            ctx.fillText('WHERE CRICKET ROARS • ORGANIZED BY LALGARH VILLAGE CLUB • #SPLSeason6', W / 2, H - 36);
+
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = `${safeFile}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        };
+
+        // Download All Top 10 Bids Leaderboard Poster (1080x1350 4:5 Portrait — Ready for Instagram & Facebook)
+        window.downloadTop10LeaderboardPoster = async function() {
+            const top10 = getTop10SoldBids();
+            if (top10.length === 0) {
+                showNotice('No sold players yet to generate the Top 10 Bids poster.', 'No Bids Yet');
+                return;
+            }
+
+            const splLogoUrl = 'https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png';
+            const splLogoImg = await loadCanvasImage(splLogoUrl);
+
+            const W = 1080;
+            const H = 1350;
+            const canvas = document.createElement('canvas');
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#102247');
+            bgGrad.addColorStop(0.5, '#091326');
+            bgGrad.addColorStop(1, '#040812');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(5, 5, W - 10, H - 10);
+
+            // Header
+            ctx.fillStyle = '#060C19';
+            ctx.fillRect(10, 10, W - 20, 152);
+            ctx.fillStyle = '#F4B036';
+            ctx.fillRect(10, 160, W - 20, 4);
+
+            if (splLogoImg) {
+                ctx.save();
+                drawRoundedRectPath(ctx, 36, 26, 114, 114, 57);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.clip();
+                drawContainImage(ctx, splLogoImg, 44, 34, 98, 98);
+                ctx.restore();
+                ctx.strokeStyle = '#F4B036';
+                ctx.lineWidth = 3.5;
+                drawRoundedRectPath(ctx, 36, 26, 114, 114, 57);
+                ctx.stroke();
+            }
+
+            const hdrX = splLogoImg ? 174 : 40;
+            ctx.fillStyle = '#F4B036';
+            ctx.font = '800 22px Montserrat, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE • SEASON 6', hdrX, 64);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 54px Oswald, sans-serif';
+            ctx.fillText('TOP 10 HIGHEST BIDS', hdrX, 128);
+
+            // Draw Top 10 Rows
+            const startY = 186;
+            const rowH = 98;
+            const rowGap = 11;
+
+            for (let i = 0; i < top10.length; i++) {
+                const item = top10[i];
+                const rank = i + 1;
+                const pl = approvedPlayers.find(p => String(p.id) === String(item.pid)) || item;
+                const teamObj = allTeams.find(t => String(t.id) === String(item.teamId));
+                const teamName = teamObj?.name || item.teamName || item.teamId || 'Franchise';
+                const pName = item.playerName || pl.name || 'Player';
+                const pSkill = item.skill || pl.skill || '';
+                const y = startY + i * (rowH + rowGap);
+
+                drawRoundedRectPath(ctx, 34, y, W - 68, rowH, 18);
+                ctx.fillStyle = rank === 1 ? 'rgba(120, 53, 15, 0.55)' : 'rgba(13, 24, 47, 0.92)';
+                ctx.fill();
+                ctx.strokeStyle = rank === 1 ? '#FDE047' : (rank <= 3 ? '#F4B036' : '#244075');
+                ctx.lineWidth = rank === 1 ? 3.5 : 2;
+                ctx.stroke();
+
+                // Rank Badge
+                drawRoundedRectPath(ctx, 50, y + 18, 66, 62, 12);
+                ctx.fillStyle = rank === 1 ? '#F4B036' : (rank <= 3 ? '#E12D39' : '#16294D');
+                ctx.fill();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = rank === 1 ? '#050A14' : '#ffffff';
+                ctx.font = 'bold 34px Oswald, sans-serif';
+                ctx.fillText(`#${rank}`, 83, y + 62);
+
+                // Player Photo Circle
+                const photoImg = await loadCanvasImage(resolvePlayerPhoto(pl));
+                ctx.save();
+                drawRoundedRectPath(ctx, 132, y + 12, 74, 74, 37);
+                ctx.fillStyle = '#16294D';
+                ctx.fill();
+                ctx.clip();
+                if (photoImg) drawCoverImage(ctx, photoImg, 132, y + 12, 74, 74, true);
+                ctx.restore();
+                ctx.strokeStyle = '#F4B036';
+                ctx.lineWidth = 2.5;
+                drawRoundedRectPath(ctx, 132, y + 12, 74, 74, 37);
+                ctx.stroke();
+
+                // Player Name & Team
+                ctx.textAlign = 'left';
+                ctx.fillStyle = rank === 1 ? '#FDE047' : '#ffffff';
+                ctx.font = 'bold 32px Oswald, sans-serif';
+                ctx.fillText(String(pName).toUpperCase().slice(0, 22), 224, y + 48);
+
+                ctx.fillStyle = '#93c5fd';
+                ctx.font = '700 18px Montserrat, sans-serif';
+                const subLine = `${teamName.toUpperCase()}${pSkill ? `  •  ${pSkill.toUpperCase()}` : ''}`;
+                ctx.fillText(subLine.slice(0, 38), 224, y + 78);
+
+                // Team Logo (if available)
+                const tLogo = await loadCanvasImage(teamObj?.logo || '');
+                if (tLogo) {
+                    ctx.save();
+                    drawRoundedRectPath(ctx, W - 296, y + 18, 62, 62, 10);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.clip();
+                    drawContainImage(ctx, tLogo, W - 292, y + 22, 54, 54);
+                    ctx.restore();
+                }
+
+                // Sold Price
+                ctx.textAlign = 'right';
+                ctx.fillStyle = rank === 1 ? '#FDE047' : '#4ade80';
+                ctx.font = 'bold 40px Oswald, sans-serif';
+                ctx.fillText(`₹${Number(item.amount || 0).toLocaleString('en-IN')}`, W - 56, y + 64);
+            }
+
+            // Footer
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 20px Montserrat, sans-serif';
+            ctx.fillText('WHERE CRICKET ROARS • ORGANIZED BY LALGARH VILLAGE CLUB • #SPLSeason6', W / 2, H - 30);
+
+            const a = document.createElement('a');
+            a.href = canvas.toDataURL('image/png');
+            a.download = `SPL_Season6_Top_10_Bids_InstaFB.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        };
+
         function renderSoldMarquee() {
             const track = document.getElementById('sold-marquee-track');
             if (!track) return;
 
-            const soldList = Object.entries(liveState.soldPlayers || {})
-                .map(([pid, info]) => ({ pid, ...info }))
-                .sort((a, b) => (Number(b.soldAt) || 0) - (Number(a.soldAt) || 0));
+            const top10List = getTop10SoldBids();
 
-            if (soldList.length === 0) {
-                track.innerHTML = `<span class="text-xs sm:text-sm text-gray-400 font-semibold uppercase tracking-wider px-4">Waiting for first sold player in SPL Season 6 Mega Auction...</span>`;
+            if (top10List.length === 0) {
+                track.classList.remove('marquee-track-ltr');
+                track.innerHTML = `<span class="text-xs sm:text-sm text-gray-400 font-semibold uppercase tracking-wider px-4">Waiting for Top 10 Bids in SPL Season 6 Mega Auction...</span>`;
                 return;
             }
 
-            const highest = getHighestSoldEntry();
-            const highestPid = highest ? String(highest.pid) : '';
+            track.classList.add('marquee-track-ltr');
 
-            const chipsHtml = soldList.map(item => {
+            const chipsHtml = top10List.map((item, idx) => {
+                const rank = idx + 1;
+                const pl = approvedPlayers.find(p => String(p.id) === String(item.pid)) || item;
                 const teamObj = allTeams.find(t => String(t.id) === String(item.teamId));
                 const teamName = teamObj?.name || item.teamName || item.teamId || 'Franchise';
-                const isTop = String(item.pid) === highestPid;
+                const photo = resolvePlayerPhoto(pl) || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
+                const safePid = window.escapeHtml(item.pid);
+                const isFirst = rank === 1;
+
                 return `
-                    <div class="inline-flex items-center gap-2 ${isTop ? 'bg-gradient-to-r from-amber-900/90 to-premium-900 border-2 border-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.45)]' : 'bg-premium-900 border border-spl-gold/50'} px-3 py-1 rounded-full whitespace-nowrap flex-shrink-0">
-                        ${isTop ? '<span class="bg-amber-400 text-premium-950 font-cinzel font-black text-[10px] px-1.5 py-0.5 rounded-full uppercase"><i class="fa-solid fa-crown mr-0.5"></i> TOP BUY</span>' : ''}
-                        <span class="bg-spl-gold text-premium-950 font-oswald font-extrabold text-[10px] px-1.5 py-0.5 rounded uppercase">${window.escapeHtml(item.srNo || 'SR')}</span>
-                        <span class="${isTop ? 'font-cinzel font-black text-amber-200' : 'font-oswald font-bold text-white'} text-xs sm:text-sm uppercase">${window.escapeHtml(item.playerName || 'Player')}</span>
+                    <button type="button" onclick="downloadTopBidSocialPoster('${safePid}', ${rank})" title="Click to download Rank #${rank} Insta / FB Poster" class="inline-flex items-center gap-2 ${isFirst ? 'bg-gradient-to-r from-amber-900/95 to-premium-900 border-2 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.5)]' : 'bg-premium-900 hover:bg-premium-800 border border-spl-gold/60 hover:border-amber-300'} pl-1.5 pr-3 py-1 rounded-full whitespace-nowrap flex-shrink-0 transition cursor-pointer group">
+                        <span class="${isFirst ? 'bg-amber-400 text-premium-950 font-cinzel font-black' : (rank <= 3 ? 'bg-spl-red text-white font-oswald font-extrabold' : 'bg-spl-gold text-premium-950 font-oswald font-extrabold')} text-[10px] px-2 py-0.5 rounded-full uppercase">
+                            ${isFirst ? '<i class="fa-solid fa-crown mr-0.5"></i>#1' : `#${rank}`}
+                        </span>
+                        <img src="${photo}" onerror="this.onerror=null;this.src='https://placehold.co/80x80/16294D/F4B036?text=SPL';" class="w-6 h-6 rounded-full object-cover object-top border border-spl-gold flex-shrink-0">
+                        <span class="${isFirst ? 'font-cinzel font-black text-amber-200' : 'font-oswald font-bold text-white'} text-xs sm:text-sm uppercase">${window.escapeHtml(item.playerName || 'Player')}</span>
                         <span class="text-gray-400 text-[11px]">&rarr;</span>
                         <span class="text-blue-300 font-bold text-xs uppercase">${window.escapeHtml(teamName)}</span>
-                        <span class="${isTop ? 'bg-amber-400 text-premium-950 font-russo' : 'bg-green-600/90 text-white font-oswald font-extrabold'} text-xs px-2 py-0.5 rounded-full">₹${Number(item.amount || 0).toLocaleString('en-IN')}</span>
-                    </div>
+                        <span class="${isFirst ? 'bg-amber-400 text-premium-950 font-russo' : 'bg-green-600/90 text-white font-oswald font-extrabold'} text-xs px-2 py-0.5 rounded-full">₹${Number(item.amount || 0).toLocaleString('en-IN')}</span>
+                        <span class="text-[10px] text-pink-300 group-hover:text-white transition" title="Download for Instagram / Facebook"><i class="fa-solid fa-download"></i></span>
+                    </button>
                 `;
             }).join('');
 
@@ -2343,17 +4614,19 @@
             const display = document.getElementById('stage-player-display');
 
             if (roundBadge) {
-                roundBadge.textContent = liveState.round === 2 ? 'ROUND 2 • UNSOLD (+50%)' : 'ROUND 1 • MAIN';
+                roundBadge.textContent = liveState.round === 2 ? 'ROUND 2 • UNSOLD' : 'ROUND 1 • MAIN';
             }
 
             const statusColors = {
                 IDLE: 'bg-blue-600/25 text-blue-200 border-blue-400/50',
+                WAITING: 'bg-amber-500/25 text-amber-300 border-amber-400/70 animate-pulse',
                 BIDDING: 'bg-green-600/25 text-green-300 border-green-400/60 animate-pulse',
                 SOLD: 'bg-spl-gold text-premium-950 border-spl-gold',
                 UNSOLD: 'bg-spl-red text-white border-spl-red'
             };
             const statusLabels = {
                 IDLE: 'STANDBY',
+                WAITING: 'NEXT PLAYER COMING SOON',
                 BIDDING: 'ON THE BLOCK • LIVE',
                 SOLD: 'SOLD!',
                 UNSOLD: 'UNSOLD'
@@ -2362,6 +4635,24 @@
             if (statusBadge) {
                 statusBadge.className = `border text-[10px] sm:text-xs font-extrabold px-2 sm:px-3 py-0.5 sm:py-1 rounded-md uppercase tracking-widest ${statusColors[liveState.status] || statusColors.IDLE}`;
                 statusBadge.textContent = statusLabels[liveState.status] || 'STANDBY';
+            }
+
+            // Dedicated Waiting Screen triggered by Admin "WAITING" button
+            if (liveState.status === 'WAITING') {
+                if (srBadge) srBadge.textContent = 'WAITING';
+                display.innerHTML = `
+                    <div class="text-center py-8 sm:py-14 space-y-4 fade-slide-up w-full">
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-premium-800 border-2 border-spl-gold flex items-center justify-center mx-auto text-spl-gold text-3xl sm:text-4xl shadow-[0_0_35px_rgba(244,176,54,0.45)] animate-pulse">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </div>
+                        <p class="font-oswald text-xs sm:text-sm font-bold uppercase tracking-[0.28em] text-blue-300">SPL Season 6 Mega Auction</p>
+                        <h2 class="font-russo ${isAuctioneerAdmin ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl lg:text-6xl'} uppercase tracking-wide highest-price-text leading-tight">
+                            NEXT PLAYER COMING SOON
+                        </h2>
+                        <p class="text-xs sm:text-base text-gray-300 max-w-md mx-auto font-medium">Please stay tuned — the Auctioneer is preparing the next player for the floor.</p>
+                    </div>
+                `;
+                return;
             }
 
             const poolPlayer = approvedPlayers.find(p => String(p.id) === String(liveState.currentPlayerId));
@@ -2394,11 +4685,12 @@
 
             const isSold = liveState.status === 'SOLD';
             const isUnsold = liveState.status === 'UNSOLD';
+
             const soldInfo = isSold ? (liveState.soldPlayers || {})[player.id] : null;
             const soldTeamObj = soldInfo ? allTeams.find(t => String(t.id) === String(soldInfo.teamId)) : null;
             const soldTeamName = soldTeamObj?.name || soldInfo?.teamName || liveState.highestBidderName || 'Franchise';
             const soldPrice = Number(soldInfo?.amount ?? liveState.currentBid ?? 0);
-            const soldFine = Number(soldInfo?.fine ?? soldInfo?.penalty ?? 0);
+            const soldFine = soldInfo ? getPlayerOverPurseFine(player.id, soldInfo) : 0;
 
             const hasLiveBid = liveState.status === 'BIDDING' && Boolean(liveState.highestBidderId);
             const leaderTeamObj = hasLiveBid ? allTeams.find(t => String(t.id) === String(liveState.highestBidderId)) : null;
@@ -2439,7 +4731,7 @@
                             <div class="text-center sm:text-right flex-shrink-0">
                                 <p class="text-[9px] sm:text-xs font-bold uppercase tracking-widest text-green-200">Actual Sold</p>
                                 <p class="font-russo ${isAuctioneerAdmin ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl'} text-spl-gold leading-none">₹${soldPrice.toLocaleString('en-IN')}</p>
-                                ${soldFine > 0 ? `<p class="text-[10px] sm:text-xs text-amber-300 font-bold mt-1">+₹${soldFine.toLocaleString('en-IN')} Fine (50% Extra)</p>` : ''}
+                                ${(isAuctioneerAdmin && soldFine > 0) ? `<p class="text-[10px] sm:text-xs text-amber-300 font-bold mt-1">+₹${soldFine.toLocaleString('en-IN')} Fine (50% Extra)</p>` : ''}
                             </div>
                         </div>
                         ${isAuctioneerAdmin ? `
@@ -2507,7 +4799,6 @@
                             <span class="text-[11px] sm:text-xs text-gray-300 font-bold uppercase tracking-widest">Base Price</span>
                             <span class="font-oswald ${isAuctioneerAdmin ? 'text-2xl sm:text-3xl' : 'text-2xl sm:text-4xl'} font-extrabold text-spl-gold leading-none">₹${Number(liveState.basePrice || 200).toLocaleString('en-IN')}</span>
                         </div>
-                        ${liveState.round === 2 ? `<span class="bg-red-950/90 border border-spl-red text-red-200 text-[10px] sm:text-xs font-extrabold uppercase px-2.5 py-1.5 rounded-xl"><i class="fa-solid fa-triangle-exclamation mr-1"></i> +50% Fine</span>` : ''}
                     </div>
                 `;
             }
@@ -2706,8 +4997,7 @@
                                 </div>
                             </div>
                         </div>
-
-                        <div class="grid grid-cols-3 gap-1.5 text-center bg-premium-900/90 border border-premium-800 rounded-xl p-2">
+                        <div class="grid ${isAuctioneerAdmin ? 'grid-cols-3' : 'grid-cols-2'} gap-1.5 text-center bg-premium-900/90 border border-premium-800 rounded-xl p-2">
                             <div>
                                 <p class="text-[9px] text-gray-400 font-bold uppercase">Actual Spent</p>
                                 <p class="font-oswald text-sm font-bold text-white">₹${st.spent.toLocaleString('en-IN')}</p>
@@ -2716,10 +5006,11 @@
                                 <p class="text-[9px] text-gray-400 font-bold uppercase">Purse Left</p>
                                 <p class="font-oswald text-sm font-bold ${st.remaining === 0 ? 'text-red-400' : 'text-green-400'}">₹${st.remaining.toLocaleString('en-IN')}</p>
                             </div>
+                            ${isAuctioneerAdmin ? `
                             <div>
                                 <p class="text-[9px] text-amber-300 font-bold uppercase">Fine (50%)</p>
                                 <p class="font-oswald text-sm font-bold ${st.totalFine > 0 ? 'text-amber-300' : 'text-gray-500'}">₹${st.totalFine.toLocaleString('en-IN')}</p>
-                            </div>
+                            </div>` : ''}
                         </div>
 
                         <div class="w-full h-1.5 bg-premium-800 rounded-full overflow-hidden">
@@ -2754,7 +5045,13 @@
             });
 
             if (filtered.length === 0) {
-                grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-8">No players in this list.</p>`;
+                if (isLoadingPlayers && approvedPlayers.length === 0) {
+                    grid.innerHTML = `<p class="text-xs text-spl-gold col-span-full text-center py-8"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Fetching approved players from database...</p>`;
+                } else if (approvedPlayers.length === 0 && playersLoadError) {
+                    grid.innerHTML = `<div class="col-span-full text-center py-8 space-y-2"><p class="text-xs text-red-400 font-bold">Could not load players (${window.escapeHtml(playersLoadError)}).</p><button type="button" onclick="syncPlayersNow()" class="bg-spl-gold text-premium-950 font-oswald font-bold uppercase text-xs px-4 py-1.5 rounded-lg cursor-pointer">Retry Sync Players</button></div>`;
+                } else {
+                    grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full text-center py-8">No players in this list.</p>`;
+                }
                 return;
             }
 
@@ -2764,7 +5061,7 @@
                 const safeId = window.escapeHtml(p.id);
                 const photo = resolvePlayerPhoto(p) || 'https://placehold.co/120x120/16294D/F4B036?text=SPL';
                 const soldTeam = soldInfo ? (allTeams.find(t => String(t.id) === String(soldInfo.teamId))?.name || soldInfo.teamName || '') : '';
-                const fineVal = soldInfo ? (Number(soldInfo.fine ?? soldInfo.penalty) || 0) : 0;
+                const fineVal = soldInfo ? getPlayerOverPurseFine(p.id, soldInfo) : 0;
 
                 return `
                     <div class="bg-premium-950 border ${soldInfo ? 'border-green-500/60' : 'border-premium-700'} rounded-xl p-3 flex items-center justify-between gap-3">
@@ -2781,7 +5078,7 @@
                                 </div>
                                 <p class="font-oswald font-bold text-white text-sm sm:text-base truncate mt-0.5">${window.escapeHtml(p.name)}</p>
                                 ${soldInfo
-                                    ? `<p class="text-[11px] text-green-400 font-bold truncate">${window.escapeHtml(soldTeam)} • ₹${Number(soldInfo.amount || 0).toLocaleString('en-IN')}${fineVal > 0 ? ` (+₹${fineVal} Fine)` : ''}</p>`
+                                    ? `<p class="text-[11px] text-green-400 font-bold truncate">${window.escapeHtml(soldTeam)} • ₹${Number(soldInfo.amount || 0).toLocaleString('en-IN')}${(isAuctioneerAdmin && fineVal > 0) ? ` (+₹${fineVal} Fine)` : ''}</p>`
                                     : `<p class="text-[11px] text-gray-400 truncate">${window.escapeHtml(p.village || 'Santuri')} • ${window.escapeHtml(normalizePanchayat(p.panchayat) || '')}</p>`
                                 }
                             </div>
@@ -2824,8 +5121,10 @@
             }
 
             renderAll();
-            await Promise.all([loadFranchises(), loadApprovedPlayers()]);
             startLiveStateSync();
+            startTeamsShowcaseAutoScroll();
+            loadFranchises();
+            loadApprovedPlayers();
         }
 
         initApp();
