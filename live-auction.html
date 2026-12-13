@@ -2,7 +2,7 @@
 <html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>SPL Season 6 | Live Scorecard &amp; Match Center</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -11,34 +11,39 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        'oswald': ['Oswald', 'sans-serif'],
-                        'inter': ['Montserrat', 'sans-serif'],
-                        'russo': ['Russo One', 'sans-serif'],
-                    },
-                    colors: {
-                        spl: {
-                            gold: '#F4B036',
-                            goldHover: '#d49626',
-                            red: '#E12D39'
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            'oswald': ['Oswald', 'sans-serif'],
+                            'inter': ['Montserrat', 'sans-serif'],
+                            'russo': ['Russo One', 'sans-serif'],
                         },
-                        premium: {
-                            950: '#050A14',
-                            900: '#0D182F',
-                            800: '#16294D',
-                            700: '#244075',
-                            600: '#355CA6',
+                        colors: {
+                            spl: {
+                                gold: '#F4B036',
+                                goldHover: '#d49626',
+                                red: '#E12D39'
+                            },
+                            premium: {
+                                950: '#050A14',
+                                900: '#0D182F',
+                                800: '#16294D',
+                                700: '#244075',
+                                600: '#355CA6',
+                            }
                         }
                     }
                 }
-            }
+            };
         }
     </script>
     <style>
-        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        /* Fallback baseline styles so screen is never blank even if CDN is slow */
+        html, body { background-color: #050A14; color: #ffffff; margin: 0; padding: 0; }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #050A14; }
         ::-webkit-scrollbar-thumb { background: #F4B036; border-radius: 4px; }
 
@@ -48,6 +53,12 @@
                 radial-gradient(circle at 82% 18%, rgba(225, 45, 57, 0.14), transparent 45%),
                 linear-gradient(180deg, #091326 0%, #050A14 100%);
         }
+        .ch-key {
+            transition: transform 0.08s ease, box-shadow 0.12s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        .ch-key:active { transform: scale(0.93); }
     </style>
 </head>
 <body class="font-inter bg-premium-950 text-white min-h-screen flex flex-col selection:bg-spl-gold selection:text-premium-950 overflow-x-hidden">
@@ -56,45 +67,45 @@
     <!-- TOP NAVIGATION BAR                                                     -->
     <!-- ====================================================================== -->
     <header class="bg-premium-950/95 backdrop-blur-md sticky top-0 z-50 border-b-2 border-spl-gold/80 shadow-[0_6px_30px_rgba(0,0,0,0.85)]">
-        <div class="container mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="container mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <!-- Logo & Brand -->
             <div class="flex items-center gap-2.5 min-w-0">
-                <a href="index.html" class="w-11 h-11 rounded-full bg-white p-1 shadow-[0_0_15px_rgba(244,176,54,0.45)] overflow-hidden flex-shrink-0">
+                <a href="index.html" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white p-1 shadow-[0_0_15px_rgba(244,176,54,0.45)] overflow-hidden flex-shrink-0">
                     <img src="https://raw.githubusercontent.com/dnc0707-design/SPL-Santuri-PRemier-League/main/ChatGPT%20Image%20Sep%205%2C%202026%2C%2003_22_40%20PM.png" alt="SPL Logo" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='https://placehold.co/150/ffffff/0B1221?text=SPL';">
                 </a>
                 <div class="min-w-0">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span class="inline-flex items-center gap-1 bg-spl-red text-white text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="inline-flex items-center gap-1 bg-spl-red text-white text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded">
                             <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> SCORECARD
                         </span>
                         <span class="text-[10px] text-spl-gold font-bold uppercase tracking-wider hidden sm:inline">SPL Season 6 • 18, 19 &amp; 20 Dec 2026</span>
                     </div>
-                    <h1 class="font-oswald text-base sm:text-xl font-bold uppercase tracking-wide leading-tight truncate">
-                        Santuri Premier League <span class="text-spl-gold">Live Scorecard</span>
+                    <h1 class="font-oswald text-sm sm:text-xl font-bold uppercase tracking-wide leading-tight truncate">
+                        Santuri Premier League <span class="text-spl-gold">Live</span>
                     </h1>
                 </div>
             </div>
 
             <!-- Right Actions -->
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <a href="index.html" class="bg-premium-800 hover:bg-premium-700 text-gray-200 hover:text-white px-3 py-2 rounded-lg border border-premium-600 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5">
+                <a href="index.html" class="bg-premium-800 hover:bg-premium-700 text-gray-200 hover:text-white px-2.5 sm:px-3 py-2 rounded-lg border border-premium-600 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5">
                     <i class="fa-solid fa-house text-spl-gold"></i> <span class="hidden sm:inline">Home</span>
                 </a>
 
-                <button type="button" onclick="openSquadsModal()" class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded-lg border border-blue-400/70 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5 shadow cursor-pointer">
+                <button type="button" onclick="openSquadsModal()" class="bg-blue-700 hover:bg-blue-600 text-white px-2.5 sm:px-3 py-2 rounded-lg border border-blue-400/70 text-xs sm:text-sm font-oswald font-bold uppercase tracking-wider transition flex items-center gap-1.5 shadow cursor-pointer">
                     <i class="fa-solid fa-users text-spl-gold"></i> <span>8 Teams</span>
                 </button>
 
-                <button type="button" onclick="syncAllNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 px-3 py-2 rounded-lg border border-spl-gold/50 text-xs sm:text-sm font-bold transition cursor-pointer" title="Refresh Live Scores & Squads">
+                <button type="button" onclick="syncAllNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 px-2.5 sm:px-3 py-2 rounded-lg border border-spl-gold/50 text-xs sm:text-sm font-bold transition cursor-pointer" title="Refresh Live Scores & Squads">
                     <i class="fa-solid fa-arrows-rotate"></i>
                 </button>
 
                 <!-- Admin Login / Logout -->
-                <button type="button" id="nav-admin-login-btn" onclick="openAdminLoginModal()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 px-3.5 py-2 rounded-lg font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-user-shield"></i> <span>Admin Login</span>
+                <button type="button" id="nav-admin-login-btn" onclick="openAdminLoginModal()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 px-3 sm:px-3.5 py-2 rounded-lg font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-user-shield"></i> <span>Admin</span>
                 </button>
-                <button type="button" id="nav-admin-logout-btn" onclick="logoutAdmin()" class="hidden bg-amber-600 hover:bg-amber-500 text-white px-3.5 py-2 rounded-lg font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-lock-open"></i> <span>Admin Active (Exit)</span>
+                <button type="button" id="nav-admin-logout-btn" onclick="logoutAdmin()" class="hidden bg-amber-600 hover:bg-amber-500 text-white px-3 sm:px-3.5 py-2 rounded-lg font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-lock-open"></i> <span>Exit Admin</span>
                 </button>
             </div>
         </div>
@@ -103,20 +114,20 @@
     <!-- ====================================================================== -->
     <!-- MAIN LIVE SCORECARD & MATCH CENTER                                     -->
     <!-- ====================================================================== -->
-    <main class="flex-grow stage-bg py-5 sm:py-8">
-        <div class="container mx-auto px-3 sm:px-6 max-w-7xl space-y-6">
+    <main class="flex-grow stage-bg py-4 sm:py-7">
+        <div class="container mx-auto px-3 sm:px-6 max-w-7xl space-y-5">
 
-            <!-- Day Filter Tabs + Match Selector Cards -->
-            <section class="bg-premium-900/90 border border-premium-700 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5">
-                <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-premium-800">
+            <!-- Day Filter Tabs + 13 Match Selector Cards -->
+            <section class="bg-premium-900/90 border border-premium-700 rounded-2xl p-3.5 sm:p-5 shadow-2xl space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-premium-800">
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="setScorecardDayFilter('ALL')" id="sc-day-ALL" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-spl-gold text-premium-950 shadow cursor-pointer">All 13 Matches</button>
-                        <button type="button" onclick="setScorecardDayFilter('DAY1')" id="sc-day-DAY1" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 1 • Eagle (A)</button>
-                        <button type="button" onclick="setScorecardDayFilter('DAY2')" id="sc-day-DAY2" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 2 • Sparrow (B)</button>
-                        <button type="button" onclick="setScorecardDayFilter('DAY3')" id="sc-day-DAY3" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 3 • SF &amp; Final</button>
+                        <button type="button" onclick="setScorecardDayFilter('ALL')" id="sc-day-ALL" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-spl-gold text-premium-950 shadow cursor-pointer">All 13</button>
+                        <button type="button" onclick="setScorecardDayFilter('DAY1')" id="sc-day-DAY1" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 1 • Eagle</button>
+                        <button type="button" onclick="setScorecardDayFilter('DAY2')" id="sc-day-DAY2" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 2 • Sparrow</button>
+                        <button type="button" onclick="setScorecardDayFilter('DAY3')" id="sc-day-DAY3" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 3 • Finals</button>
                     </div>
                     <span id="sc-sync-indicator" class="text-[11px] text-emerald-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync Active
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Sync
                     </span>
                 </div>
 
@@ -127,10 +138,10 @@
             <!-- Active Match Live Broadcast Scoreboard -->
             <section id="sc-active-match-board" class="space-y-4"></section>
 
-            <!-- Admin Live Scorecard Controls (Strictly Under Admin Login) -->
-            <section id="sc-admin-scoring-desk" class="hidden bg-gradient-to-b from-premium-800/95 to-premium-950 border-2 border-spl-gold rounded-2xl p-4 sm:p-6 shadow-[0_0_40px_rgba(244,176,54,0.22)] space-y-5"></section>
+            <!-- CricHeroes-Style Mobile App Admin Live Scoring Desk (Strictly Under Admin Login) -->
+            <section id="sc-admin-scoring-desk" class="hidden"></section>
 
-            <!-- Playing XI Display (and Admin Team-List Selector) -->
+            <!-- Playing XI Display (Always visible for Viewers; Admin can toggle via tab or below) -->
             <section id="sc-playing-xi-panel" class="space-y-4"></section>
 
             <!-- Detailed 1st & 2nd Innings Batting & Bowling Scorecard Tables -->
@@ -142,12 +153,96 @@
     <!-- ====================================================================== -->
     <!-- FOOTER                                                                 -->
     <!-- ====================================================================== -->
-    <footer class="bg-premium-950 border-t-2 border-spl-gold/60 py-5 text-center text-xs text-gray-400">
+    <footer class="bg-premium-950 border-t-2 border-spl-gold/60 py-4 text-center text-xs text-gray-400">
         <div class="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl">
             <p>&copy; 2026 Santuri Premier League (SPL) • Organised by Lalgarh Village Club</p>
             <p class="text-spl-gold font-oswald uppercase tracking-wider">🏏 Three Days. Eight Teams. One Champion!</p>
         </div>
     </footer>
+
+    <!-- ====================================================================== -->
+    <!-- CRICHEROES-STYLE BOTTOM SHEET: PLAYER PICKER (STRIKER/NON-STRIKER/BWL) -->
+    <!-- ====================================================================== -->
+    <div id="ch-player-sheet" class="hidden fixed inset-0 z-[270] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeChPlayerSheet()">
+        <div class="bg-premium-900 border-t-2 sm:border-2 border-spl-gold rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-premium-950 px-5 py-3.5 border-b border-premium-800 flex items-center justify-between">
+                <div>
+                    <p id="ch-sheet-sub" class="text-[10px] font-extrabold uppercase tracking-widest text-spl-gold">Select Player</p>
+                    <h4 id="ch-sheet-title" class="font-oswald text-xl font-bold uppercase text-white">Choose Player</h4>
+                </div>
+                <button type="button" onclick="closeChPlayerSheet()" class="w-9 h-9 rounded-full bg-premium-800 hover:bg-spl-red text-white flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-3.5 border-b border-premium-800 bg-premium-950/60 flex gap-2">
+                <input id="ch-custom-player-input" type="text" placeholder="Or type custom / outside player name..." class="flex-grow bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                <button type="button" onclick="confirmCustomSheetPlayer()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs px-4 py-2 rounded-xl cursor-pointer">Select</button>
+            </div>
+            <div id="ch-sheet-list" class="p-3.5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- CRICHEROES-STYLE BOTTOM SHEET: EXTRAS (WD / NB / BYE / LB)             -->
+    <!-- ====================================================================== -->
+    <div id="ch-extras-sheet" class="hidden fixed inset-0 z-[275] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeChExtrasSheet()">
+        <div class="bg-premium-900 border-t-2 sm:border-2 border-amber-400 rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-premium-800 pb-3">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">Extras Delivery</p>
+                    <h4 id="ch-extras-title" class="font-oswald text-2xl font-bold uppercase text-white">Wide Ball</h4>
+                </div>
+                <button type="button" onclick="closeChExtrasSheet()" class="w-9 h-9 rounded-full bg-premium-800 text-white flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="ch-extras-hint" class="text-xs text-gray-300">Tap the total runs scored off this delivery:</p>
+            <div id="ch-extras-buttons" class="grid grid-cols-3 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ====================================================================== -->
+    <!-- CRICHEROES-STYLE BOTTOM SHEET: WICKET / OUT                            -->
+    <!-- ====================================================================== -->
+    <div id="ch-wicket-sheet" class="hidden fixed inset-0 z-[275] bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeChWicketSheet()">
+        <div class="bg-premium-900 border-t-2 sm:border-2 border-spl-red rounded-t-3xl sm:rounded-3xl w-full max-w-md p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between border-b border-premium-800 pb-3">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-spl-red">Fall of Wicket</p>
+                    <h4 class="font-oswald text-2xl font-bold uppercase text-white">How Out?</h4>
+                </div>
+                <button type="button" onclick="closeChWicketSheet()" class="w-9 h-9 rounded-full bg-premium-800 text-white flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-spl-gold mb-1.5">1. Dismissal Type</label>
+                    <div id="ch-wicket-type-grid" class="grid grid-cols-3 gap-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-spl-gold mb-1">2. Who is Out?</label>
+                    <select id="ch-wicket-who" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white"></select>
+                </div>
+
+                <div id="ch-wicket-fielder-wrap">
+                    <label class="block text-[11px] font-bold uppercase text-blue-300 mb-1">3. Fielder (Optional)</label>
+                    <select id="ch-wicket-fielder" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2.5 text-sm text-white"></select>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-emerald-400 mb-1">4. Next Incoming Batter (Optional)</label>
+                    <select id="ch-wicket-nextbat" class="w-full bg-premium-950 border border-emerald-500/60 rounded-xl px-3 py-2.5 text-sm text-white"></select>
+                </div>
+
+                <button type="button" onclick="confirmChWicket()" class="w-full bg-spl-red hover:bg-red-700 text-white font-oswald font-extrabold uppercase text-lg py-3 rounded-2xl shadow-xl transition cursor-pointer">
+                    <i class="fa-solid fa-check mr-1.5"></i> Confirm Wicket
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ====================================================================== -->
     <!-- 8 OFFICIAL TEAMS SQUADS MODAL                                          -->
@@ -178,8 +273,8 @@
             <div class="w-12 h-12 rounded-2xl bg-premium-950 border-2 border-spl-gold flex items-center justify-center mx-auto mb-3 text-spl-gold text-xl">
                 <i class="fa-solid fa-user-shield"></i>
             </div>
-            <h3 class="font-oswald text-2xl font-bold uppercase text-center text-spl-gold">Admin Scorecard Login</h3>
-            <p class="text-xs text-gray-300 text-center mt-1 mb-4">Log in to unlock Match Setup, Playing XI Selection, and Ball-by-Ball Live Scoring Controls.</p>
+            <h3 class="font-oswald text-2xl font-bold uppercase text-center text-spl-gold">Admin Scorer Login</h3>
+            <p class="text-xs text-gray-300 text-center mt-1 mb-4">Log in to unlock the CricHeroes-style Live Scorer, Playing XI Picker, and Match Setup.</p>
             <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
                 <div>
                     <label class="block text-xs font-bold uppercase text-gray-300 mb-1">Admin Username</label>
@@ -190,7 +285,7 @@
                     <input type="password" id="admin-pass-input" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-spl-gold" placeholder="Enter password" required>
                 </div>
                 <button type="submit" class="w-full bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold text-lg uppercase tracking-wider py-2.5 rounded-xl shadow-lg transition cursor-pointer">
-                    <i class="fa-solid fa-unlock-keyhole mr-1.5"></i> Unlock Scorecard Controls
+                    <i class="fa-solid fa-unlock-keyhole mr-1.5"></i> Unlock Live Scorer
                 </button>
             </form>
         </div>
@@ -214,17 +309,14 @@
     </div>
 
     <!-- ====================================================================== -->
-    <!-- LIVE SCORECARD & FIREBASE SYNC ENGINE                                  -->
+    <!-- NON-BLOCKING LIVE SCORECARD & CRICHEROES MOBILE SCORER ENGINE          -->
     <!-- ====================================================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { initializeFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+    <script>
+    (function () {
         const myAppId = 'spl-santuri-premier-league';
-        const BASE_REST = `https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents`;
-        const SC_COLLECTION_PATH = `artifacts/${myAppId}/public/data/scorecards`;
-        const STATE_DOC_REST = `${BASE_REST}/artifacts/${myAppId}/public/data/live_auction/state`;
+        const BASE_REST = 'https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents';
+        const SC_COLLECTION_PATH = 'artifacts/' + myAppId + '/public/data/scorecards';
+        const STATE_DOC_REST = BASE_REST + '/artifacts/' + myAppId + '/public/data/live_auction/state';
         const ADMIN_KEY = 'spl_scorecard_admin_v1';
 
         const DEFAULT_MATCHES = [
@@ -243,9 +335,12 @@
             { id: 'D3FIN', day: 'DAY3', date: '20 Dec 2026', group: 'Semifinal & Final', label: 'GRAND FINAL', teamA: 'Winner SF1', teamB: 'Winner SF2' }
         ];
 
+        const WICKET_TYPES = ['Caught', 'Bowled', 'Run Out', 'LBW', 'Stumped', 'Hit Wicket'];
+
         let db = null;
-        let auth = null;
+        let firestoreMod = null;
         let isAdmin = false;
+        let adminTab = 'SCORER'; // 'SCORER' | 'SETUP'
         let allTeams = [];
         let approvedPlayers = [];
         let liveState = { soldPlayers: {} };
@@ -253,11 +348,14 @@
         let selectedMatchId = 'D1M1';
         let selectedDayFilter = 'ALL';
         let activeInningsTab = 1;
+        let activeSheetRole = null; // 'STRIKER' | 'NONSTRIKER' | 'BOWLER'
+        let activeExtraType = 'WD';
+        let selectedWicketType = 'Caught';
         const playerPhotoCache = new Map();
 
         // --- UTILITY HELPERS ---
         function escapeHtml(str) {
-            return String(str ?? '')
+            return String(str == null ? '' : str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
@@ -266,23 +364,23 @@
         }
 
         function normKey(val) {
-            return String(val ?? '').trim().toLowerCase();
+            return String(val == null ? '' : val).trim().toLowerCase();
         }
 
-        function parseMoney(val, fallback = 0) {
+        function parseMoney(val, fallback) {
             if (typeof val === 'number' && Number.isFinite(val)) return val;
-            const cleaned = String(val ?? '').replace(/[^0-9.-]/g, '');
+            const cleaned = String(val == null ? '' : val).replace(/[^0-9.-]/g, '');
             const num = Number(cleaned);
-            return Number.isFinite(num) && cleaned !== '' ? num : fallback;
+            return Number.isFinite(num) && cleaned !== '' ? num : (fallback || 0);
         }
 
         function isExcludedTeam(team) {
-            const hay = `${team?.id || ''} ${team?.name || ''}`.toLowerCase();
+            const hay = ((team && team.id ? team.id : '') + ' ' + (team && team.name ? team.name : '')).toLowerCase();
             return hay.includes('aman') || hay.includes('jmk');
         }
 
         function isU19Player(player) {
-            const dob = String(player?.dob || '').trim();
+            const dob = String((player && player.dob) || '').trim();
             if (!dob) return false;
             const m = dob.match(/\b(19\d{2}|20\d{2})\b/);
             if (m) return parseInt(m[1], 10) >= 2008;
@@ -295,13 +393,13 @@
             return pl.photo || playerPhotoCache.get(String(pl.id)) || '';
         }
 
-        async function fetchWithTimeout(url, ms = 8000, opts = {}) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), ms);
+        async function fetchWithTimeout(url, ms, opts) {
+            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = controller ? setTimeout(() => controller.abort(), ms || 8000) : null;
             try {
-                return await fetch(url, { cache: 'no-store', ...opts, signal: controller.signal });
+                return await fetch(url, Object.assign({ cache: 'no-store' }, opts || {}, controller ? { signal: controller.signal } : {}));
             } finally {
-                clearTimeout(timer);
+                if (timer) clearTimeout(timer);
             }
         }
 
@@ -335,18 +433,20 @@
             return { stringValue: String(val) };
         }
 
-        function showNotice(msg, title = 'Notice') {
+        function showNotice(msg, title) {
             const modal = document.getElementById('ui-dialog-modal');
-            document.getElementById('ui-dialog-title').textContent = title;
+            if (!modal) return;
+            document.getElementById('ui-dialog-title').textContent = title || 'Notice';
             document.getElementById('ui-dialog-msg').textContent = msg;
             document.getElementById('ui-dialog-cancel').classList.add('hidden');
             document.getElementById('ui-dialog-ok').onclick = () => modal.classList.add('hidden');
             modal.classList.remove('hidden');
         }
 
-        function showConfirm(msg, onConfirm, title = 'Please Confirm') {
+        function showConfirm(msg, onConfirm, title) {
             const modal = document.getElementById('ui-dialog-modal');
-            document.getElementById('ui-dialog-title').textContent = title;
+            if (!modal) return;
+            document.getElementById('ui-dialog-title').textContent = title || 'Please Confirm';
             document.getElementById('ui-dialog-msg').textContent = msg;
             const cancelBtn = document.getElementById('ui-dialog-cancel');
             cancelBtn.classList.remove('hidden');
@@ -359,16 +459,16 @@
         }
 
         // --- ADMIN AUTH ---
-        window.openAdminLoginModal = function() {
+        window.openAdminLoginModal = function () {
             document.getElementById('admin-login-modal')?.classList.remove('hidden');
             document.getElementById('admin-user-input')?.focus();
         };
 
-        window.closeAdminLoginModal = function() {
+        window.closeAdminLoginModal = function () {
             document.getElementById('admin-login-modal')?.classList.add('hidden');
         };
 
-        window.handleAdminLogin = function(e) {
+        window.handleAdminLogin = function (e) {
             e.preventDefault();
             const u = (document.getElementById('admin-user-input')?.value || '').trim();
             const p = (document.getElementById('admin-pass-input')?.value || '').trim();
@@ -379,24 +479,29 @@
                 document.getElementById('admin-pass-input').value = '';
                 closeAdminLoginModal();
                 renderAll();
-                showNotice('Admin Scorecard Controls unlocked! You can now configure matches, pick Playing XI from the 8 teams, and score live ball-by-ball.', 'Admin Mode Active');
+                showNotice('Admin Live Scorer unlocked! Tap Striker, Non-Striker & Bowler cards to pick players and score ball-by-ball.', 'Scorer Mode Active');
             } else {
                 showNotice('Invalid Admin Username or Password.', 'Access Denied');
             }
         };
 
-        window.logoutAdmin = function() {
+        window.logoutAdmin = function () {
             isAdmin = false;
             try { localStorage.removeItem(ADMIN_KEY); } catch (err) {}
             renderAll();
-            showNotice('Exited Admin Scorecard mode. Viewer mode is now active.', 'Logged Out');
+            showNotice('Exited Admin Scorer mode. Viewer mode is now active.', 'Logged Out');
+        };
+
+        window.setAdminDeskTab = function (tab) {
+            adminTab = tab === 'SETUP' ? 'SETUP' : 'SCORER';
+            renderAdminScoringDesk();
         };
 
         // --- 8 TEAMS & SOLD PLAYERS RESOLUTION ---
         function getTeamBoughtEntries(teamId) {
             const targetKey = normKey(teamId);
             const teamObj = allTeams.find(t => normKey(t.id) === targetKey);
-            const targetNameKey = normKey(teamObj?.name || '');
+            const targetNameKey = normKey((teamObj && teamObj.name) || '');
             return Object.entries(liveState.soldPlayers || {}).filter(([, info]) => {
                 if (!info || typeof info !== 'object') return false;
                 const infoTeamKey = normKey(info.teamId);
@@ -414,7 +519,7 @@
                 .filter(w => w.length >= 2 && !['xi', '11', 'fc', 'cc', 'club', 'team', 'the', 'of'].includes(w));
         }
 
-        function findTeamByNameOrId(teamName, explicitTeamId = '') {
+        function findTeamByNameOrId(teamName, explicitTeamId) {
             if (explicitTeamId) {
                 const byId = allTeams.find(t => normKey(t.id) === normKey(explicitTeamId));
                 if (byId) return byId;
@@ -440,7 +545,7 @@
             let bestTeam = null;
             let bestScore = 0;
             for (const t of allTeams) {
-                const tTokens = cleanTeamTokens(`${t.name || ''} ${t.id || ''}`);
+                const tTokens = cleanTeamTokens((t.name || '') + ' ' + (t.id || ''));
                 if (tTokens.length === 0) continue;
                 let matches = 0;
                 for (const tk of targetTokens) {
@@ -456,7 +561,7 @@
             return bestScore >= 1 ? bestTeam : null;
         }
 
-        function getTeamRosterDetails(teamName, explicitTeamId = '', outsideList = []) {
+        function getTeamRosterDetails(teamName, explicitTeamId, outsideList) {
             const matchedTeam = findTeamByNameOrId(teamName, explicitTeamId);
             const roster = [];
             if (matchedTeam) {
@@ -477,7 +582,7 @@
             (outsideList || []).forEach(op => {
                 if (op && op.name) {
                     roster.push({
-                        id: op.id || `OUT_${op.name}`,
+                        id: op.id || ('OUT_' + op.name),
                         name: op.name,
                         srNo: 'OUTSIDE',
                         skill: op.skill || 'Outside Player',
@@ -490,12 +595,37 @@
             return { matchedTeam, roster };
         }
 
+        function getPickerRosterForTeam(teamName) {
+            const m = getMatchObj(selectedMatchId);
+            const isA = normKey(teamName) === normKey(m.teamA);
+            const isB = normKey(teamName) === normKey(m.teamB);
+            const xi = isA ? (m.playingXIA || []) : (isB ? (m.playingXIB || []) : []);
+            const explicitId = isA ? (m.teamAId || '') : (isB ? (m.teamBId || '') : '');
+            const outList = isA ? (m.outsidePlayersA || []) : (isB ? (m.outsidePlayersB || []) : []);
+            const { roster } = getTeamRosterDetails(teamName, explicitId, outList);
+
+            if (xi.length > 0) {
+                return xi.map(p => {
+                    const fullPl = approvedPlayers.find(x => String(x.id) === String(p.id));
+                    return {
+                        id: p.id,
+                        name: p.name,
+                        skill: p.skill || 'Player',
+                        u19: Boolean(p.u19),
+                        isOutside: Boolean(p.isOutside),
+                        photo: p.photo || resolvePlayerPhoto(fullPl) || ''
+                    };
+                });
+            }
+            return roster;
+        }
+
         // --- 8 TEAMS SQUADS MODAL ---
-        window.openSquadsModal = function() {
+        window.openSquadsModal = function () {
             const grid = document.getElementById('squads-modal-grid');
             if (!grid) return;
             if (allTeams.length === 0) {
-                grid.innerHTML = `<p class="text-sm text-gray-400 col-span-full text-center py-8">Loading official 8 franchises...</p>`;
+                grid.innerHTML = '<p class="text-sm text-gray-400 col-span-full text-center py-8">Loading official 8 franchises...</p>';
             } else {
                 grid.innerHTML = allTeams.map(team => {
                     const bought = getTeamBoughtEntries(team.id);
@@ -503,56 +633,52 @@
                     const spent = bought.reduce((s, [, info]) => s + parseMoney(info.amount, 0), 0);
                     const left = Math.max(0, totalPurse - spent);
                     const logoHtml = team.logo
-                        ? `<img src="${team.logo}" class="w-11 h-11 rounded-xl bg-white p-1 object-contain border border-spl-gold flex-shrink-0">`
-                        : `<div class="w-11 h-11 rounded-xl bg-premium-800 border border-spl-gold flex items-center justify-center font-oswald font-bold text-spl-gold">${escapeHtml(team.id)}</div>`;
+                        ? '<img src="' + team.logo + '" class="w-11 h-11 rounded-xl bg-white p-1 object-contain border border-spl-gold flex-shrink-0">'
+                        : '<div class="w-11 h-11 rounded-xl bg-premium-800 border border-spl-gold flex items-center justify-center font-oswald font-bold text-spl-gold">' + escapeHtml(team.id) + '</div>';
 
                     const playersHtml = bought.length === 0
-                        ? `<p class="text-xs text-gray-400 italic py-2">No players recorded yet.</p>`
-                        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">
-                            ${bought.map(([pid, info], idx) => {
+                        ? '<p class="text-xs text-gray-400 italic py-2">No players recorded yet.</p>'
+                        : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-1">' +
+                            bought.map(([pid, info], idx) => {
                                 const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
                                 const photo = resolvePlayerPhoto(pl) || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
-                                return `
-                                    <div class="bg-premium-950 border border-premium-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
-                                        <span class="font-oswald font-bold text-xs text-spl-gold w-4">${idx + 1}.</span>
-                                        <img src="${photo}" onerror="this.onerror=null;this.src='https://placehold.co/80x80/16294D/F4B036?text=SPL';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">
-                                        <div class="min-w-0 flex-grow">
-                                            <p class="font-oswald font-bold text-xs text-white uppercase truncate">${escapeHtml(info.playerName || pl.name || 'Player')}</p>
-                                            <p class="text-[9px] text-blue-300 truncate">${escapeHtml(info.skill || pl.skill || 'Player')}${isU19Player(pl) ? ' • U-19' : ''}</p>
-                                        </div>
-                                        <span class="font-oswald font-bold text-xs text-spl-gold flex-shrink-0">₹${parseMoney(info.amount, 0).toLocaleString('en-IN')}</span>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>`;
+                                return '<div class="bg-premium-950 border border-premium-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-2">' +
+                                    '<span class="font-oswald font-bold text-xs text-spl-gold w-4">' + (idx + 1) + '.</span>' +
+                                    '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">' +
+                                    '<div class="min-w-0 flex-grow">' +
+                                        '<p class="font-oswald font-bold text-xs text-white uppercase truncate">' + escapeHtml(info.playerName || pl.name || 'Player') + '</p>' +
+                                        '<p class="text-[9px] text-blue-300 truncate">' + escapeHtml(info.skill || pl.skill || 'Player') + (isU19Player(pl) ? ' • U-19' : '') + '</p>' +
+                                    '</div>' +
+                                    '<span class="font-oswald font-bold text-xs text-spl-gold flex-shrink-0">₹' + parseMoney(info.amount, 0).toLocaleString('en-IN') + '</span>' +
+                                '</div>';
+                            }).join('') +
+                          '</div>';
 
-                    return `
-                        <div class="bg-premium-950/70 border border-premium-700 rounded-2xl p-4 space-y-3">
-                            <div class="flex items-center justify-between gap-2 pb-2 border-b border-premium-800">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    ${logoHtml}
-                                    <div class="min-w-0">
-                                        <h4 class="font-oswald text-lg font-bold uppercase text-white truncate">${escapeHtml(team.name || team.id)}</h4>
-                                        <p class="text-[11px] text-gray-300">Squad: <strong class="text-spl-gold">${bought.length}/13</strong> • Spent: <strong class="text-white">₹${spent.toLocaleString('en-IN')}</strong> • Left: <strong class="text-emerald-400">₹${left.toLocaleString('en-IN')}</strong></p>
-                                    </div>
-                                </div>
-                            </div>
-                            ${playersHtml}
-                        </div>
-                    `;
+                    return '<div class="bg-premium-950/70 border border-premium-700 rounded-2xl p-4 space-y-3">' +
+                        '<div class="flex items-center gap-2.5 pb-2 border-b border-premium-800">' +
+                            logoHtml +
+                            '<div class="min-w-0">' +
+                                '<h4 class="font-oswald text-lg font-bold uppercase text-white truncate">' + escapeHtml(team.name || team.id) + '</h4>' +
+                                '<p class="text-[11px] text-gray-300">Squad: <strong class="text-spl-gold">' + bought.length + '/13</strong> • Spent: <strong class="text-white">₹' + spent.toLocaleString('en-IN') + '</strong> • Left: <strong class="text-emerald-400">₹' + left.toLocaleString('en-IN') + '</strong></p>' +
+                            '</div>' +
+                        '</div>' +
+                        playersHtml +
+                    '</div>';
                 }).join('');
             }
             document.getElementById('squads-modal')?.classList.remove('hidden');
         };
 
-        window.closeSquadsModal = function() {
+        window.closeSquadsModal = function () {
             document.getElementById('squads-modal')?.classList.add('hidden');
         };
 
         // --- SCORECARD DATA STRUCTURES ---
-        function createEmptyInnings(battingTeam = '', bowlingTeam = '') {
+        function createEmptyInnings(battingTeam, bowlingTeam) {
             return {
-                battingTeam, bowlingTeam, runs: 0, wickets: 0, balls: 0,
+                battingTeam: battingTeam || '',
+                bowlingTeam: bowlingTeam || '',
+                runs: 0, wickets: 0, balls: 0,
                 extras: { wd: 0, nb: 0, b: 0, lb: 0 },
                 striker: '', nonStriker: '', bowler: '',
                 batters: {}, bowlers: {}, recentBalls: [], ballLog: []
@@ -579,12 +705,10 @@
                 scorecardsMap[def.id] = createDefaultMatchState(def);
                 return scorecardsMap[def.id];
             }
-            const m = {
-                ...createDefaultMatchState(def),
-                ...saved,
-                innings1: { ...createEmptyInnings(saved.teamA || def.teamA, saved.teamB || def.teamB), ...(saved.innings1 || {}) },
-                innings2: { ...createEmptyInnings(saved.teamB || def.teamB, saved.teamA || def.teamA), ...(saved.innings2 || {}) }
-            };
+            const m = Object.assign({}, createDefaultMatchState(def), saved, {
+                innings1: Object.assign({}, createEmptyInnings(saved.teamA || def.teamA, saved.teamB || def.teamB), saved.innings1 || {}),
+                innings2: Object.assign({}, createEmptyInnings(saved.teamB || def.teamB, saved.teamA || def.teamA), saved.innings2 || {})
+            });
             if (!m.innings1.extras) m.innings1.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
             if (!m.innings2.extras) m.innings2.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
             if (!m.innings1.batters) m.innings1.batters = {};
@@ -604,7 +728,7 @@
 
         function formatOvers(balls) {
             const b = Math.max(0, Number(balls) || 0);
-            return `${Math.floor(b / 6)}.${b % 6}`;
+            return Math.floor(b / 6) + '.' + (b % 6);
         }
 
         function calcRunRate(runs, balls) {
@@ -613,29 +737,18 @@
             return ((Number(runs) || 0) / (b / 6)).toFixed(2);
         }
 
-        function getPlayersForTeamName(teamName) {
-            const m = getMatchObj(selectedMatchId);
-            const isA = normKey(teamName) === normKey(m.teamA);
-            const isB = normKey(teamName) === normKey(m.teamB);
-            const xi = isA ? (m.playingXIA || []) : (isB ? (m.playingXIB || []) : []);
-            const explicitId = isA ? (m.teamAId || '') : (isB ? (m.teamBId || '') : '');
-            const outList = isA ? (m.outsidePlayersA || []) : (isB ? (m.outsidePlayersB || []) : []);
-            if (xi.length > 0) return xi.map(p => p.name).filter(Boolean);
-            return getTeamRosterDetails(teamName, explicitId, outList).roster.map(p => p.name).filter(Boolean);
-        }
-
         async function saveMatchToDatabase(matchObj) {
             matchObj.updatedAt = Date.now();
             scorecardsMap[matchObj.id] = matchObj;
             renderAll();
 
-            const restUrl = `${BASE_REST}/${SC_COLLECTION_PATH}/${encodeURIComponent(matchObj.id)}`;
+            const restUrl = BASE_REST + '/' + SC_COLLECTION_PATH + '/' + encodeURIComponent(matchObj.id);
             const fields = {};
             for (const k in matchObj) fields[k] = encodeRestVal(matchObj[k]);
 
-            if (db) {
+            if (db && firestoreMod) {
                 try {
-                    await setDoc(doc(db, 'artifacts', myAppId, 'public', 'data', 'scorecards', matchObj.id), matchObj);
+                    await firestoreMod.setDoc(firestoreMod.doc(db, 'artifacts', myAppId, 'public', 'data', 'scorecards', matchObj.id), matchObj);
                     return;
                 } catch (err) {
                     console.warn('Firestore SDK write fallback to REST:', err);
@@ -653,19 +766,19 @@
         }
 
         // --- USER CONTROLS ---
-        window.setScorecardDayFilter = function(day) {
+        window.setScorecardDayFilter = function (day) {
             selectedDayFilter = day;
             ['ALL', 'DAY1', 'DAY2', 'DAY3'].forEach(d => {
-                const btn = document.getElementById(`sc-day-${d}`);
+                const btn = document.getElementById('sc-day-' + d);
                 if (!btn) return;
                 btn.className = d === day
-                    ? 'px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-spl-gold text-premium-950 shadow cursor-pointer'
-                    : 'px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer';
+                    ? 'px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-spl-gold text-premium-950 shadow cursor-pointer'
+                    : 'px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer';
             });
             renderScorecardMatchesStrip();
         };
 
-        window.selectScorecardMatch = function(matchId) {
+        window.selectScorecardMatch = function (matchId) {
             selectedMatchId = matchId;
             const m = getMatchObj(matchId);
             activeInningsTab = m.currentInnings === 2 ? 2 : 1;
@@ -673,13 +786,202 @@
             document.getElementById('sc-active-match-board')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         };
 
-        window.setScorecardInningsTab = function(innNum) {
+        window.setScorecardInningsTab = function (innNum) {
             activeInningsTab = innNum === 2 ? 2 : 1;
             renderScorecardTables();
         };
 
+        // --- CRICHEROES-STYLE BOTTOM SHEET PICKERS ---
+        window.openChPlayerSheet = function (role) {
+            if (!isAdmin) return;
+            activeSheetRole = role;
+            const m = getMatchObj(selectedMatchId);
+            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+            const isBowler = role === 'BOWLER';
+            const teamName = isBowler ? inn.bowlingTeam : inn.battingTeam;
+            const roster = getPickerRosterForTeam(teamName);
+
+            document.getElementById('ch-sheet-sub').textContent = teamName;
+            document.getElementById('ch-sheet-title').textContent =
+                role === 'STRIKER' ? 'Select Striker Batter' : (role === 'NONSTRIKER' ? 'Select Non-Striker' : 'Select Bowler');
+            document.getElementById('ch-custom-player-input').value = '';
+
+            const listEl = document.getElementById('ch-sheet-list');
+            if (roster.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-gray-400 col-span-full text-center py-6">No players in squad yet. Link a franchise in Playing XI below or type a name above.</p>';
+            } else {
+                listEl.innerHTML = roster.map(p => {
+                    const photo = p.photo || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
+                    const bStat = !isBowler && inn.batters[p.name] ? inn.batters[p.name] : null;
+                    const bwStat = isBowler && inn.bowlers[p.name] ? inn.bowlers[p.name] : null;
+                    const isOut = bStat && bStat.out;
+                    const isActive = (role === 'STRIKER' && inn.striker === p.name) ||
+                                     (role === 'NONSTRIKER' && inn.nonStriker === p.name) ||
+                                     (role === 'BOWLER' && inn.bowler === p.name);
+
+                    const statBadge = isOut
+                        ? '<span class="text-[10px] font-bold text-red-400 uppercase">OUT</span>'
+                        : (bStat ? '<span class="text-[10px] font-oswald font-bold text-spl-gold">' + bStat.runs + '(' + bStat.balls + ')</span>'
+                            : (bwStat ? '<span class="text-[10px] font-oswald font-bold text-blue-300">' + bwStat.wickets + '/' + bwStat.runs + '</span>' : ''));
+
+                    return '<button type="button" onclick="selectChSheetPlayer(\'' + escapeHtml(p.name).replace(/'/g, "\\'") + '\')" class="text-left p-2.5 rounded-2xl border transition flex items-center gap-2.5 cursor-pointer ' +
+                        (isActive ? 'bg-emerald-950/90 border-emerald-400 shadow' : (isOut ? 'bg-premium-950/50 border-red-900/50 opacity-60' : 'bg-premium-950 border-premium-700 hover:border-spl-gold')) + '">' +
+                        '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-10 h-10 rounded-xl object-cover object-top border border-spl-gold/60 flex-shrink-0">' +
+                        '<div class="min-w-0 flex-grow">' +
+                            '<p class="font-oswald font-bold text-sm text-white uppercase truncate">' + escapeHtml(p.name) + '</p>' +
+                            '<p class="text-[10px] text-blue-300 truncate">' + escapeHtml(p.skill) + (p.u19 ? ' • U-19' : '') + '</p>' +
+                        '</div>' +
+                        statBadge +
+                    '</button>';
+                }).join('');
+            }
+            document.getElementById('ch-player-sheet')?.classList.remove('hidden');
+        };
+
+        window.closeChPlayerSheet = function () {
+            document.getElementById('ch-player-sheet')?.classList.add('hidden');
+            activeSheetRole = null;
+        };
+
+        window.selectChSheetPlayer = async function (playerName) {
+            if (!isAdmin || !activeSheetRole || !playerName) return;
+            const m = getMatchObj(selectedMatchId);
+            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+            const cleanName = String(playerName).trim();
+
+            if (activeSheetRole === 'STRIKER') {
+                inn.striker = cleanName;
+                if (!inn.batters[cleanName]) inn.batters[cleanName] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
+                else inn.batters[cleanName].out = false;
+            } else if (activeSheetRole === 'NONSTRIKER') {
+                inn.nonStriker = cleanName;
+                if (!inn.batters[cleanName]) inn.batters[cleanName] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
+                else inn.batters[cleanName].out = false;
+            } else if (activeSheetRole === 'BOWLER') {
+                inn.bowler = cleanName;
+                if (!inn.bowlers[cleanName]) inn.bowlers[cleanName] = { balls: 0, runs: 0, wickets: 0 };
+            }
+            if (m.status === 'UPCOMING') m.status = 'LIVE';
+            closeChPlayerSheet();
+            await saveMatchToDatabase(m);
+        };
+
+        window.confirmCustomSheetPlayer = function () {
+            const val = (document.getElementById('ch-custom-player-input')?.value || '').trim();
+            if (!val) return;
+            window.selectChSheetPlayer(val);
+        };
+
+        // --- EXTRAS BOTTOM SHEET ---
+        window.openChExtrasSheet = function (type) {
+            if (!isAdmin) return;
+            activeExtraType = type;
+            const titles = { WD: 'Wide Ball (WD)', NB: 'No Ball (NB)', BYE: 'Byes (B)', LB: 'Leg Byes (LB)' };
+            const hints = {
+                WD: '1 run penalty + any additional runs run by batters:',
+                NB: '1 run penalty + runs scored off the bat:',
+                BYE: 'Select total bye runs scored (counts as legal ball):',
+                LB: 'Select total leg-bye runs scored (counts as legal ball):'
+            };
+            document.getElementById('ch-extras-title').textContent = titles[type] || type;
+            document.getElementById('ch-extras-hint').textContent = hints[type] || '';
+
+            const opts = (type === 'WD' || type === 'NB')
+                ? [
+                    { r: 0, lbl: type + ' (1)' },
+                    { r: 1, lbl: type + '+1' },
+                    { r: 2, lbl: type + '+2' },
+                    { r: 3, lbl: type + '+3' },
+                    { r: 4, lbl: type + '+4' },
+                    { r: 6, lbl: type + '+6' }
+                  ]
+                : [
+                    { r: 1, lbl: '1 ' + type },
+                    { r: 2, lbl: '2 ' + type },
+                    { r: 3, lbl: '3 ' + type },
+                    { r: 4, lbl: '4 ' + type },
+                    { r: 5, lbl: '5 ' + type },
+                    { r: 6, lbl: '6 ' + type }
+                  ];
+
+            document.getElementById('ch-extras-buttons').innerHTML = opts.map(o =>
+                '<button type="button" onclick="confirmChExtra(' + o.r + ')" class="ch-key bg-premium-950 hover:bg-amber-600 border-2 border-amber-400/70 text-white font-oswald font-extrabold text-lg py-3.5 rounded-2xl shadow cursor-pointer">' + o.lbl + '</button>'
+            ).join('');
+
+            document.getElementById('ch-extras-sheet')?.classList.remove('hidden');
+        };
+
+        window.closeChExtrasSheet = function () {
+            document.getElementById('ch-extras-sheet')?.classList.add('hidden');
+        };
+
+        window.confirmChExtra = async function (extraRuns) {
+            closeChExtrasSheet();
+            await scRecordBall(activeExtraType, extraRuns);
+        };
+
+        // --- WICKET BOTTOM SHEET ---
+        window.openChWicketSheet = function () {
+            if (!isAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+            if (!inn.striker || !inn.bowler) {
+                showNotice('Please tap Striker and Bowler cards first before recording a wicket.', 'Select Players First');
+                return;
+            }
+            selectedWicketType = 'Caught';
+            renderWicketTypeChips();
+
+            const whoSel = document.getElementById('ch-wicket-who');
+            const whoOpts = [];
+            if (inn.striker) whoOpts.push('<option value="' + escapeHtml(inn.striker) + '">' + escapeHtml(inn.striker) + ' (Striker)</option>');
+            if (inn.nonStriker) whoOpts.push('<option value="' + escapeHtml(inn.nonStriker) + '">' + escapeHtml(inn.nonStriker) + ' (Non-Striker)</option>');
+            whoSel.innerHTML = whoOpts.join('');
+
+            const bowlRoster = getPickerRosterForTeam(inn.bowlingTeam);
+            document.getElementById('ch-wicket-fielder').innerHTML =
+                '<option value="">-- Select Fielder (Optional) --</option>' +
+                bowlRoster.map(p => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
+
+            const batRoster = getPickerRosterForTeam(inn.battingTeam).filter(p => {
+                const st = inn.batters[p.name];
+                return p.name !== inn.striker && p.name !== inn.nonStriker && (!st || !st.out);
+            });
+            document.getElementById('ch-wicket-nextbat').innerHTML =
+                '<option value="">-- Pick Next Batter Later --</option>' +
+                batRoster.map(p => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
+
+            document.getElementById('ch-wicket-sheet')?.classList.remove('hidden');
+        };
+
+        window.closeChWicketSheet = function () {
+            document.getElementById('ch-wicket-sheet')?.classList.add('hidden');
+        };
+
+        window.selectChWicketType = function (kind) {
+            selectedWicketType = kind;
+            renderWicketTypeChips();
+        };
+
+        function renderWicketTypeChips() {
+            const grid = document.getElementById('ch-wicket-type-grid');
+            if (!grid) return;
+            grid.innerHTML = WICKET_TYPES.map(k =>
+                '<button type="button" onclick="selectChWicketType(\'' + k + '\')" class="py-2.5 px-2 rounded-xl font-oswald font-bold uppercase text-xs border transition cursor-pointer ' +
+                (selectedWicketType === k ? 'bg-spl-red border-white text-white shadow' : 'bg-premium-950 border-premium-700 text-gray-300 hover:border-spl-red') + '">' + k + '</button>'
+            ).join('');
+        }
+
+        window.confirmChWicket = async function () {
+            const whoOut = document.getElementById('ch-wicket-who')?.value || '';
+            const fielder = document.getElementById('ch-wicket-fielder')?.value || '';
+            const nextBat = document.getElementById('ch-wicket-nextbat')?.value || '';
+            closeChWicketSheet();
+            await scRecordBall('WICKET', 0, { kind: selectedWicketType, whoOut, fielder, nextBat });
+        };
+
         // --- ADMIN PLAYING XI CONTROLS ---
-        window.scLinkFranchiseToSide = async function(side, teamId) {
+        window.scLinkFranchiseToSide = async function (side, teamId) {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const teamObj = allTeams.find(t => String(t.id) === String(teamId));
@@ -707,7 +1009,7 @@
             await saveMatchToDatabase(m);
         };
 
-        window.scTogglePlayingXIPlayer = async function(side, playerId) {
+        window.scTogglePlayingXIPlayer = async function (side, playerId) {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const teamName = side === 'A' ? m.teamA : m.teamB;
@@ -715,14 +1017,14 @@
             const xiKey = side === 'A' ? 'playingXIA' : 'playingXIB';
             const outKey = side === 'A' ? 'outsidePlayersA' : 'outsidePlayersB';
             const { roster } = getTeamRosterDetails(teamName, explicitId, m[outKey]);
-            const currentXI = [...(m[xiKey] || [])];
+            const currentXI = (m[xiKey] || []).slice();
             const idx = currentXI.findIndex(p => String(p.id) === String(playerId));
 
             if (idx !== -1) {
                 currentXI.splice(idx, 1);
             } else {
                 if (currentXI.length >= 11) {
-                    showNotice(`${teamName} already has 11 players selected. Remove one player first.`, 'Playing XI Full (11/11)');
+                    showNotice(teamName + ' already has 11 players selected. Remove one player first.', 'Playing XI Full (11/11)');
                     return;
                 }
                 const found = roster.find(r => String(r.id) === String(playerId));
@@ -736,7 +1038,7 @@
             await saveMatchToDatabase(m);
         };
 
-        window.scAutoPickPlayingXI = async function(side) {
+        window.scAutoPickPlayingXI = async function (side) {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const teamName = side === 'A' ? m.teamA : m.teamB;
@@ -745,18 +1047,18 @@
             const outKey = side === 'A' ? 'outsidePlayersA' : 'outsidePlayersB';
             const { roster } = getTeamRosterDetails(teamName, explicitId, m[outKey]);
             if (roster.length === 0) {
-                showNotice(`No sold players found for "${teamName}". Select the franchise from the dropdown first.`, 'No Roster Found');
+                showNotice('No sold players found for "' + teamName + '". Select the franchise from the dropdown first.', 'No Roster Found');
                 return;
             }
             const u19s = roster.filter(p => p.u19);
             const others = roster.filter(p => !p.u19);
-            m[xiKey] = [...u19s.slice(0, 1), ...others, ...u19s.slice(1)].slice(0, 11).map(p => ({
+            m[xiKey] = u19s.slice(0, 1).concat(others, u19s.slice(1)).slice(0, 11).map(p => ({
                 id: p.id, name: p.name, srNo: p.srNo, skill: p.skill, u19: Boolean(p.u19), isOutside: Boolean(p.isOutside)
             }));
             await saveMatchToDatabase(m);
         };
 
-        window.scClearPlayingXI = async function(side) {
+        window.scClearPlayingXI = async function (side) {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             if (side === 'A') m.playingXIA = [];
@@ -764,10 +1066,10 @@
             await saveMatchToDatabase(m);
         };
 
-        window.scAddOutsidePlayer = async function(side) {
+        window.scAddOutsidePlayer = async function (side) {
             if (!isAdmin) return;
-            const nameInput = document.getElementById(`sc-out-name-${side}`);
-            const skillInput = document.getElementById(`sc-out-skill-${side}`);
+            const nameInput = document.getElementById('sc-out-name-' + side);
+            const skillInput = document.getElementById('sc-out-skill-' + side);
             const pName = (nameInput?.value || '').trim();
             const pSkill = (skillInput?.value || 'All-Rounder').trim();
             if (!pName) {
@@ -778,23 +1080,23 @@
             const outKey = side === 'A' ? 'outsidePlayersA' : 'outsidePlayersB';
             const xiKey = side === 'A' ? 'playingXIA' : 'playingXIB';
             const newPlayer = {
-                id: `OUT_${Date.now()}`,
+                id: 'OUT_' + Date.now(),
                 name: pName,
                 srNo: 'OUTSIDE',
                 skill: pSkill,
                 u19: false,
                 isOutside: true
             };
-            m[outKey] = [...(m[outKey] || []), newPlayer];
+            m[outKey] = (m[outKey] || []).concat([newPlayer]);
             if ((m[xiKey] || []).length < 11) {
-                m[xiKey] = [...(m[xiKey] || []), newPlayer];
+                m[xiKey] = (m[xiKey] || []).concat([newPlayer]);
             }
             if (nameInput) nameInput.value = '';
             await saveMatchToDatabase(m);
         };
 
-        // --- ADMIN MATCH SETUP & BALL-BY-BALL SCORING CONTROLS ---
-        window.scSaveMatchSetup = async function(e) {
+        // --- ADMIN MATCH SETUP & BALL-BY-BALL SCORING ---
+        window.scSaveMatchSetup = async function (e) {
             e.preventDefault();
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
@@ -827,35 +1129,12 @@
                 m.innings2.bowlingTeam = newTeamB;
             }
 
+            adminTab = 'SCORER';
             await saveMatchToDatabase(m);
             showNotice('Match setup saved and synced live to all viewers!', 'Match Updated');
         };
 
-        window.scSetCreasePlayers = async function() {
-            if (!isAdmin) return;
-            const m = getMatchObj(selectedMatchId);
-            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const striker = (document.getElementById('sc-in-striker')?.value || '').trim();
-            const nonStriker = (document.getElementById('sc-in-nonstriker')?.value || '').trim();
-            const bowler = (document.getElementById('sc-in-bowler')?.value || '').trim();
-
-            if (striker) {
-                inn.striker = striker;
-                if (!inn.batters[striker]) inn.batters[striker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
-            }
-            if (nonStriker) {
-                inn.nonStriker = nonStriker;
-                if (!inn.batters[nonStriker]) inn.batters[nonStriker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
-            }
-            if (bowler) {
-                inn.bowler = bowler;
-                if (!inn.bowlers[bowler]) inn.bowlers[bowler] = { balls: 0, runs: 0, wickets: 0 };
-            }
-            if (m.status === 'UPCOMING') m.status = 'LIVE';
-            await saveMatchToDatabase(m);
-        };
-
-        window.scSwapStrike = async function() {
+        window.scSwapStrike = async function () {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
@@ -865,30 +1144,49 @@
             await saveMatchToDatabase(m);
         };
 
-        window.scSwitchInnings = async function(targetInn) {
+        window.scSwitchInnings = async function (targetInn) {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             m.currentInnings = targetInn === 2 ? 2 : 1;
             activeInningsTab = m.currentInnings;
-            if (m.currentInnings === 2 && m.status === 'INNINGS_BREAK') m.status = 'LIVE';
+            if (m.currentInnings === 2 && m.status !== 'COMPLETED') m.status = 'LIVE';
             await saveMatchToDatabase(m);
         };
 
-        window.scRecordBall = async function(type, runsVal = 0) {
+        window.scMarkMatchCompleted = async function () {
+            if (!isAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            const r1 = Number(m.innings1.runs) || 0;
+            const r2 = Number(m.innings2.runs) || 0;
+            const w2 = Number(m.innings2.wickets) || 0;
+            if (!m.resultNote) {
+                if (r2 > r1) m.resultNote = m.innings2.battingTeam + ' won by ' + Math.max(1, 10 - w2) + ' wickets';
+                else if (r1 > r2) m.resultNote = m.innings1.battingTeam + ' won by ' + (r1 - r2) + ' runs';
+                else m.resultNote = 'Match Tied';
+            }
+            m.status = 'COMPLETED';
+            await saveMatchToDatabase(m);
+            showNotice('Match marked as COMPLETED!\nResult: ' + m.resultNote, 'Match Finished');
+        };
+
+        window.scRecordBall = async function (type, runsVal, wicketOpts) {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const striker = inn.striker || (document.getElementById('sc-in-striker')?.value || '').trim();
-            const nonStriker = inn.nonStriker || (document.getElementById('sc-in-nonstriker')?.value || '').trim();
-            const bowler = inn.bowler || (document.getElementById('sc-in-bowler')?.value || '').trim();
 
-            if (!striker || !bowler) {
-                showNotice('Please select or enter both Striker and Bowler first, then click "Set Crease".', 'Select Players First');
+            if (!inn.striker) {
+                openChPlayerSheet('STRIKER');
                 return;
             }
-            inn.striker = striker;
-            inn.nonStriker = nonStriker;
-            inn.bowler = bowler;
+            if (!inn.bowler) {
+                openChPlayerSheet('BOWLER');
+                return;
+            }
+
+            const striker = inn.striker;
+            const nonStriker = inn.nonStriker;
+            const bowler = inn.bowler;
+
             if (!inn.batters[striker]) inn.batters[striker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
             if (nonStriker && !inn.batters[nonStriker]) inn.batters[nonStriker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
             if (!inn.bowlers[bowler]) inn.bowlers[bowler] = { balls: 0, runs: 0, wickets: 0 };
@@ -901,6 +1199,7 @@
             let rotateStrike = false;
             let wicketTaken = false;
             let dismissalText = '';
+            let outBatterName = striker;
 
             if (type === 'RUN') {
                 const r = Number(runsVal) || 0;
@@ -916,16 +1215,16 @@
                 label = String(r);
                 if (r % 2 === 1) rotateStrike = true;
             } else if (type === 'WD') {
-                const extraR = Math.max(0, parseInt(document.getElementById('sc-extra-runs')?.value || '0', 10) || 0);
+                const extraR = Math.max(0, Number(runsVal) || 0);
                 totalRunsAdded = 1 + extraR;
                 legalBall = false;
                 inn.runs += totalRunsAdded;
                 inn.extras.wd += totalRunsAdded;
                 bwl.runs += totalRunsAdded;
-                label = extraR > 0 ? `WD+${extraR}` : 'WD';
+                label = extraR > 0 ? 'WD+' + extraR : 'WD';
                 if (extraR % 2 === 1) rotateStrike = true;
             } else if (type === 'NB') {
-                const extraR = Math.max(0, parseInt(document.getElementById('sc-extra-runs')?.value || '0', 10) || 0);
+                const extraR = Math.max(0, Number(runsVal) || 0);
                 totalRunsAdded = 1 + extraR;
                 legalBall = false;
                 inn.runs += totalRunsAdded;
@@ -934,10 +1233,10 @@
                 if (extraR === 4) bat.fours += 1;
                 if (extraR === 6) bat.sixes += 1;
                 bwl.runs += totalRunsAdded;
-                label = extraR > 0 ? `NB+${extraR}` : 'NB';
+                label = extraR > 0 ? 'NB+' + extraR : 'NB';
                 if (extraR % 2 === 1) rotateStrike = true;
             } else if (type === 'BYE' || type === 'LB') {
-                const extraR = Math.max(1, parseInt(document.getElementById('sc-extra-runs')?.value || '1', 10) || 1);
+                const extraR = Math.max(1, Number(runsVal) || 1);
                 totalRunsAdded = extraR;
                 inn.runs += extraR;
                 inn.balls += 1;
@@ -945,59 +1244,78 @@
                 bwl.balls += 1;
                 if (type === 'BYE') inn.extras.b += extraR;
                 else inn.extras.lb += extraR;
-                label = `${extraR}${type === 'BYE' ? 'B' : 'LB'}`;
+                label = extraR + (type === 'BYE' ? 'B' : 'LB');
                 if (extraR % 2 === 1) rotateStrike = true;
             } else if (type === 'WICKET') {
-                const kind = document.getElementById('sc-wicket-type')?.value || 'Caught';
+                const opts = wicketOpts || {};
+                const kind = opts.kind || 'Caught';
+                outBatterName = opts.whoOut || striker;
+                const outObj = inn.batters[outBatterName] || bat;
                 wicketTaken = true;
                 inn.wickets += 1;
                 inn.balls += 1;
                 bat.balls += 1;
-                bat.out = true;
-                dismissalText = kind === 'Run Out' ? 'run out' : `${kind.toLowerCase()} b ${bowler}`;
-                bat.howOut = dismissalText;
+                outObj.out = true;
+                if (kind === 'Run Out') {
+                    dismissalText = opts.fielder ? 'run out (' + opts.fielder + ')' : 'run out';
+                } else if (kind === 'Caught' && opts.fielder) {
+                    dismissalText = 'c ' + opts.fielder + ' b ' + bowler;
+                } else if (kind === 'Stumped' && opts.fielder) {
+                    dismissalText = 'st ' + opts.fielder + ' b ' + bowler;
+                } else {
+                    dismissalText = kind.toLowerCase() + ' b ' + bowler;
+                }
+                outObj.howOut = dismissalText;
                 bwl.balls += 1;
                 if (kind !== 'Run Out') bwl.wickets += 1;
                 label = 'W';
+
+                if (outBatterName === inn.nonStriker) {
+                    inn.nonStriker = opts.nextBat || '';
+                } else {
+                    inn.striker = opts.nextBat || '';
+                }
+                if (opts.nextBat && !inn.batters[opts.nextBat]) {
+                    inn.batters[opts.nextBat] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
+                }
             }
 
-            const prevStriker = inn.striker;
-            const prevNonStriker = inn.nonStriker;
-
-            if (wicketTaken) {
-                inn.striker = '';
-            } else {
+            const overCompleted = legalBall && inn.balls > 0 && inn.balls % 6 === 0;
+            if (!wicketTaken) {
                 if (rotateStrike && inn.nonStriker) {
                     const t = inn.striker;
                     inn.striker = inn.nonStriker;
                     inn.nonStriker = t;
                 }
-                if (legalBall && inn.balls > 0 && inn.balls % 6 === 0 && inn.nonStriker) {
+                if (overCompleted && inn.nonStriker) {
                     const t = inn.striker;
                     inn.striker = inn.nonStriker;
                     inn.nonStriker = t;
                 }
             }
 
-            inn.recentBalls = [...(inn.recentBalls || []), label].slice(-18);
-            inn.ballLog = [...(inn.ballLog || []), {
+            inn.recentBalls = (inn.recentBalls || []).concat([label]).slice(-18);
+            inn.ballLog = (inn.ballLog || []).concat([{
                 type, runsVal: totalRunsAdded, label, legalBall,
-                striker: prevStriker, nonStriker: prevNonStriker, bowler,
-                wicketTaken, dismissalText
-            }].slice(-120);
+                striker, nonStriker, bowler,
+                wicketTaken, dismissalText, outBatterName
+            }]).slice(-120);
 
             if (m.status === 'UPCOMING') m.status = 'LIVE';
-            const extraInput = document.getElementById('sc-extra-runs');
-            if (extraInput) extraInput.value = '0';
-
             await saveMatchToDatabase(m);
+
+            // CricHeroes-style automatic Next Bowler prompt when an over finishes
+            const maxBalls = (Number(m.maxOvers) || 8) * 6;
+            if (overCompleted && inn.balls < maxBalls && inn.wickets < 10) {
+                setTimeout(() => openChPlayerSheet('BOWLER'), 260);
+            }
         };
 
-        window.scUndoLastBall = async function() {
+        window.scUndoLastBall = async function () {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const log = [...(inn.ballLog || [])];
+            const log = (inn.ballLog || []).slice();
             if (log.length === 0) {
                 showNotice('No ball recorded in this innings to undo.', 'Nothing to Undo');
                 return;
@@ -1007,6 +1325,7 @@
             inn.recentBalls = (inn.recentBalls || []).slice(0, -1);
 
             const bat = inn.batters[last.striker];
+            const outBat = inn.batters[last.outBatterName || last.striker];
             const bwl = inn.bowlers[last.bowler];
 
             if (last.type === 'RUN') {
@@ -1046,14 +1365,16 @@
             } else if (last.type === 'WICKET') {
                 inn.wickets = Math.max(0, inn.wickets - 1);
                 inn.balls = Math.max(0, inn.balls - 1);
-                if (bat) {
-                    bat.balls = Math.max(0, bat.balls - 1);
-                    bat.out = false;
-                    bat.howOut = 'not out';
+                if (bat) bat.balls = Math.max(0, bat.balls - 1);
+                if (outBat) {
+                    outBat.out = false;
+                    outBat.howOut = 'not out';
                 }
                 if (bwl) {
                     bwl.balls = Math.max(0, bwl.balls - 1);
-                    if (last.dismissalText !== 'run out') bwl.wickets = Math.max(0, bwl.wickets - 1);
+                    if (last.dismissalText && !last.dismissalText.startsWith('run out')) {
+                        bwl.wickets = Math.max(0, bwl.wickets - 1);
+                    }
                 }
             }
 
@@ -1063,10 +1384,10 @@
             await saveMatchToDatabase(m);
         };
 
-        window.scResetCurrentInnings = function() {
+        window.scResetCurrentInnings = function () {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
-            showConfirm(`Reset Innings ${m.currentInnings} score for ${m.label} back to 0/0?`, async () => {
+            showConfirm('Reset Innings ' + m.currentInnings + ' score for ' + m.label + ' back to 0/0?', async () => {
                 if (m.currentInnings === 2) {
                     m.innings2 = createEmptyInnings(m.innings2.battingTeam, m.innings2.bowlingTeam);
                 } else {
@@ -1085,39 +1406,38 @@
                 const m = getMatchObj(def.id);
                 const isSel = m.id === selectedMatchId;
                 const badge = m.status === 'LIVE'
-                    ? `<span class="inline-flex items-center gap-1 bg-spl-red text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded"><span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> LIVE</span>`
+                    ? '<span class="inline-flex items-center gap-1 bg-spl-red text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded"><span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> LIVE</span>'
                     : (m.status === 'COMPLETED'
-                        ? `<span class="bg-emerald-700 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded">FINAL</span>`
+                        ? '<span class="bg-emerald-700 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded">FINAL</span>'
                         : (m.status === 'INNINGS_BREAK'
-                            ? `<span class="bg-amber-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded">BREAK</span>`
-                            : `<span class="bg-premium-800 text-gray-300 text-[9px] font-bold uppercase px-2 py-0.5 rounded">UPCOMING</span>`));
+                            ? '<span class="bg-amber-600 text-white text-[9px] font-extrabold uppercase px-2 py-0.5 rounded">BREAK</span>'
+                            : '<span class="bg-premium-800 text-gray-300 text-[9px] font-bold uppercase px-2 py-0.5 rounded">UPCOMING</span>'));
 
                 const scoreA = m.innings1.battingTeam === m.teamA
-                    ? `${m.innings1.runs}/${m.innings1.wickets} (${formatOvers(m.innings1.balls)})`
-                    : (m.innings2.balls > 0 || m.innings2.runs > 0 ? `${m.innings2.runs}/${m.innings2.wickets} (${formatOvers(m.innings2.balls)})` : '—');
+                    ? m.innings1.runs + '/' + m.innings1.wickets + ' (' + formatOvers(m.innings1.balls) + ')'
+                    : (m.innings2.balls > 0 || m.innings2.runs > 0 ? m.innings2.runs + '/' + m.innings2.wickets + ' (' + formatOvers(m.innings2.balls) + ')' : '—');
                 const scoreB = m.innings1.battingTeam === m.teamB
-                    ? `${m.innings1.runs}/${m.innings1.wickets} (${formatOvers(m.innings1.balls)})`
-                    : (m.innings2.balls > 0 || m.innings2.runs > 0 ? `${m.innings2.runs}/${m.innings2.wickets} (${formatOvers(m.innings2.balls)})` : '—');
+                    ? m.innings1.runs + '/' + m.innings1.wickets + ' (' + formatOvers(m.innings1.balls) + ')'
+                    : (m.innings2.balls > 0 || m.innings2.runs > 0 ? m.innings2.runs + '/' + m.innings2.wickets + ' (' + formatOvers(m.innings2.balls) + ')' : '—');
 
-                return `
-                    <button type="button" onclick="selectScorecardMatch('${m.id}')" class="text-left p-3 rounded-xl border-2 transition cursor-pointer ${isSel ? 'bg-premium-800 border-spl-gold shadow-[0_0_18px_rgba(244,176,54,0.3)]' : 'bg-premium-950/90 border-premium-700 hover:border-spl-gold/60'}">
-                        <div class="flex items-center justify-between gap-1 mb-1.5">
-                            <span class="text-[10px] font-extrabold uppercase text-spl-gold truncate">${escapeHtml(m.label)} • ${escapeHtml(m.date)}</span>
-                            ${badge}
-                        </div>
-                        <div class="space-y-1 text-xs">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-oswald font-bold uppercase text-white truncate">${escapeHtml(m.teamA)}</span>
-                                <span class="font-oswald font-bold text-spl-gold flex-shrink-0">${scoreA}</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-oswald font-bold uppercase text-gray-200 truncate">${escapeHtml(m.teamB)}</span>
-                                <span class="font-oswald font-bold text-blue-300 flex-shrink-0">${scoreB}</span>
-                            </div>
-                        </div>
-                        ${m.resultNote ? `<p class="text-[10px] text-emerald-400 font-bold truncate mt-1.5 pt-1 border-t border-premium-800">${escapeHtml(m.resultNote)}</p>` : ''}
-                    </button>
-                `;
+                return '<button type="button" onclick="selectScorecardMatch(\'' + m.id + '\')" class="text-left p-3 rounded-xl border-2 transition cursor-pointer ' +
+                    (isSel ? 'bg-premium-800 border-spl-gold shadow-[0_0_18px_rgba(244,176,54,0.3)]' : 'bg-premium-950/90 border-premium-700 hover:border-spl-gold/60') + '">' +
+                    '<div class="flex items-center justify-between gap-1 mb-1.5">' +
+                        '<span class="text-[10px] font-extrabold uppercase text-spl-gold truncate">' + escapeHtml(m.label) + ' • ' + escapeHtml(m.date) + '</span>' +
+                        badge +
+                    '</div>' +
+                    '<div class="space-y-1 text-xs">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<span class="font-oswald font-bold uppercase text-white truncate">' + escapeHtml(m.teamA) + '</span>' +
+                            '<span class="font-oswald font-bold text-spl-gold flex-shrink-0">' + scoreA + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<span class="font-oswald font-bold uppercase text-gray-200 truncate">' + escapeHtml(m.teamB) + '</span>' +
+                            '<span class="font-oswald font-bold text-blue-300 flex-shrink-0">' + scoreB + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    (m.resultNote ? '<p class="text-[10px] text-emerald-400 font-bold truncate mt-1.5 pt-1 border-t border-premium-800">' + escapeHtml(m.resultNote) + '</p>' : '') +
+                '</button>';
             }).join('');
         }
 
@@ -1134,90 +1454,91 @@
             const rrr = (target !== null && ballsLeft > 0) ? ((runsNeeded / ballsLeft) * 6).toFixed(2) : '0.00';
 
             const batTeamObj = findTeamByNameOrId(inn.battingTeam, normKey(inn.battingTeam) === normKey(m.teamA) ? m.teamAId : m.teamBId);
-            const batLogoHtml = batTeamObj?.logo
-                ? `<img src="${batTeamObj.logo}" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white p-1 object-contain border-2 border-spl-gold flex-shrink-0">`
-                : `<div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-premium-800 border-2 border-spl-gold flex items-center justify-center text-spl-gold text-xl flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>`;
+            const batLogoHtml = batTeamObj && batTeamObj.logo
+                ? '<img src="' + batTeamObj.logo + '" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white p-1 object-contain border-2 border-spl-gold flex-shrink-0">'
+                : '<div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-premium-800 border-2 border-spl-gold flex items-center justify-center text-spl-gold text-xl flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>';
 
             const recentHtml = (inn.recentBalls || []).length === 0
-                ? `<span class="text-xs text-gray-400 italic">No balls bowled yet</span>`
+                ? '<span class="text-xs text-gray-400 italic">No balls bowled yet</span>'
                 : (inn.recentBalls || []).slice(-12).map(b => {
                     let cls = 'bg-premium-800 text-white border-premium-600';
                     if (b === '4') cls = 'bg-blue-600 text-white border-blue-300';
                     else if (b === '6') cls = 'bg-spl-gold text-premium-950 border-white';
                     else if (b === 'W') cls = 'bg-spl-red text-white border-red-300';
                     else if (b.startsWith('WD') || b.startsWith('NB')) cls = 'bg-amber-600 text-white border-amber-300';
-                    return `<span class="min-w-[30px] h-7 px-1.5 rounded-full border font-oswald font-bold text-xs inline-flex items-center justify-center ${cls}">${escapeHtml(b)}</span>`;
+                    return '<span class="min-w-[30px] h-7 px-1.5 rounded-full border font-oswald font-bold text-xs inline-flex items-center justify-center ' + cls + '">' + escapeHtml(b) + '</span>';
                 }).join('');
 
             const sStat = inn.striker && inn.batters[inn.striker] ? inn.batters[inn.striker] : null;
             const nsStat = inn.nonStriker && inn.batters[inn.nonStriker] ? inn.batters[inn.nonStriker] : null;
             const bwStat = inn.bowler && inn.bowlers[inn.bowler] ? inn.bowlers[inn.bowler] : null;
 
-            box.innerHTML = `
-                <div class="bg-gradient-to-br from-premium-900 via-premium-800/70 to-premium-950 border-2 border-spl-gold rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-premium-700/80">
-                        <div>
-                            <p class="text-[11px] font-extrabold uppercase tracking-widest text-spl-gold">${escapeHtml(m.group)} • ${escapeHtml(m.label)} • ${escapeHtml(m.date)}</p>
-                            <h3 class="font-oswald text-xl sm:text-3xl font-extrabold uppercase text-white">${escapeHtml(m.teamA)} <span class="text-spl-gold">vs</span> ${escapeHtml(m.teamB)}</h3>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="bg-premium-950 border border-spl-gold/50 text-spl-gold text-xs font-oswald font-bold uppercase px-3 py-1 rounded-lg">${m.maxOvers} Overs Match</span>
-                            <span class="px-3 py-1 rounded-lg font-oswald font-extrabold text-xs uppercase ${m.status === 'LIVE' ? 'bg-spl-red text-white animate-pulse' : (m.status === 'COMPLETED' ? 'bg-emerald-600 text-white' : 'bg-premium-950 text-gray-300 border border-premium-600')}">${escapeHtml(m.status.replace('_', ' '))}</span>
-                        </div>
-                    </div>
+            box.innerHTML =
+                '<div class="bg-gradient-to-br from-premium-900 via-premium-800/70 to-premium-950 border-2 border-spl-gold rounded-2xl p-4 sm:p-6 shadow-2xl space-y-4">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-premium-700/80">' +
+                        '<div>' +
+                            '<p class="text-[11px] font-extrabold uppercase tracking-widest text-spl-gold">' + escapeHtml(m.group) + ' • ' + escapeHtml(m.label) + ' • ' + escapeHtml(m.date) + '</p>' +
+                            '<h3 class="font-oswald text-xl sm:text-3xl font-extrabold uppercase text-white">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</h3>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-2">' +
+                            '<span class="bg-premium-950 border border-spl-gold/50 text-spl-gold text-xs font-oswald font-bold uppercase px-3 py-1 rounded-lg">' + m.maxOvers + ' Overs</span>' +
+                            '<span class="px-3 py-1 rounded-lg font-oswald font-extrabold text-xs uppercase ' +
+                                (m.status === 'LIVE' ? 'bg-spl-red text-white animate-pulse' : (m.status === 'COMPLETED' ? 'bg-emerald-600 text-white' : 'bg-premium-950 text-gray-300 border border-premium-600')) + '">' +
+                                escapeHtml(m.status.replace('_', ' ')) +
+                            '</span>' +
+                        '</div>' +
+                    '</div>' +
 
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                        <div class="lg:col-span-6 flex items-center gap-3.5 bg-premium-950/90 border border-spl-gold/50 rounded-2xl p-4">
-                            ${batLogoHtml}
-                            <div class="min-w-0 flex-grow">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-spl-gold">${m.currentInnings === 2 ? '2nd Innings Batting' : '1st Innings Batting'} • ${escapeHtml(inn.battingTeam)}</p>
-                                <div class="flex items-baseline gap-3 flex-wrap">
-                                    <span class="font-russo text-4xl sm:text-5xl text-white">${inn.runs}/${inn.wickets}</span>
-                                    <span class="font-oswald text-xl sm:text-2xl font-bold text-spl-gold">(${formatOvers(inn.balls)} / ${m.maxOvers} ov)</span>
-                                </div>
-                                <p class="text-xs text-blue-300 font-semibold mt-0.5">
-                                    CRR: <strong class="text-white">${crr}</strong>
-                                    ${target !== null ? ` • Target: <strong class="text-spl-gold">${target}</strong> • Need <strong class="text-emerald-400">${runsNeeded}</strong> off <strong class="text-white">${ballsLeft}</strong> balls (RRR: ${rrr})` : ''}
-                                </p>
-                            </div>
-                        </div>
+                    '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">' +
+                        '<div class="lg:col-span-6 flex items-center gap-3.5 bg-premium-950/90 border border-spl-gold/50 rounded-2xl p-4">' +
+                            batLogoHtml +
+                            '<div class="min-w-0 flex-grow">' +
+                                '<p class="text-[11px] font-bold uppercase tracking-wider text-spl-gold">' + (m.currentInnings === 2 ? '2nd Innings' : '1st Innings') + ' • ' + escapeHtml(inn.battingTeam) + '</p>' +
+                                '<div class="flex items-baseline gap-3 flex-wrap">' +
+                                    '<span class="font-russo text-4xl sm:text-5xl text-white">' + inn.runs + '/' + inn.wickets + '</span>' +
+                                    '<span class="font-oswald text-xl sm:text-2xl font-bold text-spl-gold">(' + formatOvers(inn.balls) + ' / ' + m.maxOvers + ' ov)</span>' +
+                                '</div>' +
+                                '<p class="text-xs text-blue-300 font-semibold mt-0.5">CRR: <strong class="text-white">' + crr + '</strong>' +
+                                    (target !== null ? ' • Target: <strong class="text-spl-gold">' + target + '</strong> • Need <strong class="text-emerald-400">' + runsNeeded + '</strong> off <strong class="text-white">' + ballsLeft + '</strong>b (RRR ' + rrr + ')' : '') +
+                                '</p>' +
+                            '</div>' +
+                        '</div>' +
 
-                        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div class="bg-premium-950/90 border border-premium-700 rounded-xl p-3 space-y-1.5">
-                                <p class="text-[10px] font-extrabold uppercase tracking-widest text-spl-gold">At The Crease</p>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-bold text-white truncate">${inn.striker ? `🏏 ${escapeHtml(inn.striker)} *` : '<span class="text-gray-500">Striker not set</span>'}</span>
-                                    <span class="font-oswald font-bold text-spl-gold">${sStat ? `${sStat.runs} (${sStat.balls})` : ''}</span>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-semibold text-gray-300 truncate">${inn.nonStriker ? escapeHtml(inn.nonStriker) : '<span class="text-gray-500">Non-Striker not set</span>'}</span>
-                                    <span class="font-oswald font-bold text-gray-300">${nsStat ? `${nsStat.runs} (${nsStat.balls})` : ''}</span>
-                                </div>
-                            </div>
-                            <div class="bg-premium-950/90 border border-premium-700 rounded-xl p-3 space-y-1.5">
-                                <p class="text-[10px] font-extrabold uppercase tracking-widest text-blue-300">Current Bowler</p>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-bold text-white truncate">${inn.bowler ? `⚾ ${escapeHtml(inn.bowler)}` : '<span class="text-gray-500">Bowler not set</span>'}</span>
-                                    <span class="font-oswald font-bold text-blue-300">${bwStat ? `${bwStat.wickets}/${bwStat.runs} (${formatOvers(bwStat.balls)})` : ''}</span>
-                                </div>
-                                <p class="text-[11px] text-gray-400 truncate">${m.tossNote ? `Toss: ${escapeHtml(m.tossNote)}` : 'Venue: Rangadanga High School Ground'}</p>
-                            </div>
-                        </div>
-                    </div>
+                        '<div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                            '<div class="bg-premium-950/90 border border-premium-700 rounded-xl p-3 space-y-1.5">' +
+                                '<p class="text-[10px] font-extrabold uppercase tracking-widest text-spl-gold">At The Crease</p>' +
+                                '<div class="flex items-center justify-between text-xs">' +
+                                    '<span class="font-bold text-white truncate">' + (inn.striker ? '🏏 ' + escapeHtml(inn.striker) + ' *' : '<span class="text-gray-500">Striker not set</span>') + '</span>' +
+                                    '<span class="font-oswald font-bold text-spl-gold">' + (sStat ? sStat.runs + ' (' + sStat.balls + ')' : '') + '</span>' +
+                                '</div>' +
+                                '<div class="flex items-center justify-between text-xs">' +
+                                    '<span class="font-semibold text-gray-300 truncate">' + (inn.nonStriker ? escapeHtml(inn.nonStriker) : '<span class="text-gray-500">Non-Striker not set</span>') + '</span>' +
+                                    '<span class="font-oswald font-bold text-gray-300">' + (nsStat ? nsStat.runs + ' (' + nsStat.balls + ')' : '') + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="bg-premium-950/90 border border-premium-700 rounded-xl p-3 space-y-1.5">' +
+                                '<p class="text-[10px] font-extrabold uppercase tracking-widest text-blue-300">Current Bowler</p>' +
+                                '<div class="flex items-center justify-between text-xs">' +
+                                    '<span class="font-bold text-white truncate">' + (inn.bowler ? '⚾ ' + escapeHtml(inn.bowler) : '<span class="text-gray-500">Bowler not set</span>') + '</span>' +
+                                    '<span class="font-oswald font-bold text-blue-300">' + (bwStat ? bwStat.wickets + '/' + bwStat.runs + ' (' + formatOvers(bwStat.balls) + ')' : '') + '</span>' +
+                                '</div>' +
+                                '<p class="text-[11px] text-gray-400 truncate">' + (m.tossNote ? 'Toss: ' + escapeHtml(m.tossNote) : 'Rangadanga High School Ground') + '</p>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
 
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-premium-700/60">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-[10px] font-extrabold uppercase tracking-widest text-gray-400 mr-1">Recent Balls:</span>
-                            ${recentHtml}
-                        </div>
-                        ${m.resultNote || m.mom ? `
-                            <div class="bg-emerald-950/80 border border-emerald-500/60 px-3 py-1 rounded-xl text-xs font-bold text-emerald-300">
-                                ${m.resultNote ? `🏆 ${escapeHtml(m.resultNote)}` : ''} ${m.mom ? ` • ⭐ MOM: ${escapeHtml(m.mom)}` : ''}
-                            </div>
-                        ` : ''}
-                    </div>
-                </div>
-            `;
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-premium-700/60">' +
+                        '<div class="flex items-center gap-1.5 flex-wrap">' +
+                            '<span class="text-[10px] font-extrabold uppercase tracking-widest text-gray-400 mr-1">This Over / Recent:</span>' +
+                            recentHtml +
+                        '</div>' +
+                        (m.resultNote || m.mom
+                            ? '<div class="bg-emerald-950/80 border border-emerald-500/60 px-3 py-1 rounded-xl text-xs font-bold text-emerald-300">' +
+                                (m.resultNote ? '🏆 ' + escapeHtml(m.resultNote) : '') + (m.mom ? ' • ⭐ MOM: ' + escapeHtml(m.mom) : '') +
+                              '</div>'
+                            : '') +
+                    '</div>' +
+                '</div>';
         }
 
         function renderAdminScoringDesk() {
@@ -1232,142 +1553,148 @@
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
             const batFirstVal = m.innings1.battingTeam === m.teamB ? 'B' : 'A';
-            const batOptions = getPlayersForTeamName(inn.battingTeam);
-            const bowlOptions = getPlayersForTeamName(inn.bowlingTeam);
+            const sStat = inn.striker && inn.batters[inn.striker] ? inn.batters[inn.striker] : null;
+            const nsStat = inn.nonStriker && inn.batters[inn.nonStriker] ? inn.batters[inn.nonStriker] : null;
+            const bwStat = inn.bowler && inn.bowlers[inn.bowler] ? inn.bowlers[inn.bowler] : null;
 
-            desk.innerHTML = `
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-spl-gold/50">
-                    <div class="flex items-center gap-2">
-                        <span class="w-9 h-9 rounded-xl bg-spl-gold text-premium-950 flex items-center justify-center text-base shadow"><i class="fa-solid fa-sliders"></i></span>
-                        <div>
-                            <h4 class="font-oswald text-xl font-extrabold uppercase text-spl-gold leading-tight">Admin Live Scorecard Controls</h4>
-                            <p class="text-[11px] text-gray-300">All updates sync live to viewers in real time.</p>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="scSwitchInnings(1)" class="px-3 py-1.5 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ${m.currentInnings === 1 ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-900 text-gray-300 border border-premium-600'}">Score 1st Innings</button>
-                        <button type="button" onclick="scSwitchInnings(2)" class="px-3 py-1.5 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ${m.currentInnings === 2 ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-900 text-gray-300 border border-premium-600'}">Score 2nd Innings</button>
-                    </div>
-                </div>
+            const maxBalls = (Number(m.maxOvers) || 8) * 6;
+            const inningsComplete = inn.balls >= maxBalls || inn.wickets >= 10 || (m.currentInnings === 2 && inn.runs > (Number(m.innings1.runs) || 0));
 
-                <!-- Match Setup Form -->
-                <form onsubmit="scSaveMatchSetup(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-premium-950/80 border border-premium-700 rounded-xl p-3.5">
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Team A Name</label>
-                        <input id="sc-in-teamA" type="text" value="${escapeHtml(m.teamA)}" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-spl-gold">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Team B Name</label>
-                        <input id="sc-in-teamB" type="text" value="${escapeHtml(m.teamB)}" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-spl-gold">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Overs</label>
-                            <input id="sc-in-overs" type="number" min="1" max="50" value="${m.maxOvers}" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Bat First</label>
-                            <select id="sc-in-batfirst" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-white">
-                                <option value="A" ${batFirstVal === 'A' ? 'selected' : ''}>Team A</option>
-                                <option value="B" ${batFirstVal === 'B' ? 'selected' : ''}>Team B</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Match Status</label>
-                        <select id="sc-in-status" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
-                            <option value="UPCOMING" ${m.status === 'UPCOMING' ? 'selected' : ''}>UPCOMING</option>
-                            <option value="LIVE" ${m.status === 'LIVE' ? 'selected' : ''}>LIVE</option>
-                            <option value="INNINGS_BREAK" ${m.status === 'INNINGS_BREAK' ? 'selected' : ''}>INNINGS BREAK</option>
-                            <option value="COMPLETED" ${m.status === 'COMPLETED' ? 'selected' : ''}>COMPLETED</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Toss Note</label>
-                        <input id="sc-in-toss" type="text" value="${escapeHtml(m.tossNote)}" placeholder="e.g. Team A won toss &amp; chose to bat" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Match Result</label>
-                        <input id="sc-in-result" type="text" value="${escapeHtml(m.resultNote)}" placeholder="e.g. Team A won by 14 runs" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Man of the Match</label>
-                        <input id="sc-in-mom" type="text" value="${escapeHtml(m.mom)}" placeholder="Player name" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                    </div>
-                    <div class="flex items-end">
-                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-oswald font-bold uppercase text-sm py-2 rounded-lg shadow transition cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk mr-1"></i> Save Match Setup
-                        </button>
-                    </div>
-                </form>
+            const actionBanner = inningsComplete
+                ? (m.currentInnings === 1
+                    ? '<div class="bg-emerald-950/90 border border-emerald-400 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">' +
+                        '<span class="text-xs font-bold text-emerald-300"><i class="fa-solid fa-flag-checkered mr-1.5"></i> 1st Innings Completed! Ready to start the chase?</span>' +
+                        '<button type="button" onclick="scSwitchInnings(2)" class="bg-emerald-500 hover:bg-emerald-400 text-premium-950 font-oswald font-extrabold uppercase text-xs px-4 py-2 rounded-xl shadow cursor-pointer">Start 2nd Innings &rarr;</button>' +
+                      '</div>'
+                    : '<div class="bg-amber-950/90 border border-spl-gold rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">' +
+                        '<span class="text-xs font-bold text-spl-gold"><i class="fa-solid fa-trophy mr-1.5"></i> Match Complete! Finalize result for viewers?</span>' +
+                        '<button type="button" onclick="scMarkMatchCompleted()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-extrabold uppercase text-xs px-4 py-2 rounded-xl shadow cursor-pointer">Finish Match</button>' +
+                      '</div>')
+                : '';
 
-                <!-- Striker / Non-Striker / Bowler Crease Selector -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-premium-950/80 border border-premium-700 rounded-xl p-3.5">
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-emerald-400 mb-1">Striker (${escapeHtml(inn.battingTeam)})</label>
-                        <input id="sc-in-striker" list="sc-bat-list" value="${escapeHtml(inn.striker)}" placeholder="Pick or type batter" class="w-full bg-premium-900 border border-emerald-500/60 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Non-Striker</label>
-                        <input id="sc-in-nonstriker" list="sc-bat-list" value="${escapeHtml(inn.nonStriker)}" placeholder="Pick or type batter" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase text-blue-300 mb-1">Bowler (${escapeHtml(inn.bowlingTeam)})</label>
-                        <input id="sc-in-bowler" list="sc-bowl-list" value="${escapeHtml(inn.bowler)}" placeholder="Pick or type bowler" class="w-full bg-premium-900 border border-blue-500/60 rounded-lg px-2.5 py-1.5 text-xs text-white">
-                    </div>
-                    <div class="flex items-end gap-2">
-                        <button type="button" onclick="scSetCreasePlayers()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-oswald font-bold uppercase text-xs py-2 rounded-lg shadow cursor-pointer">Set Crease</button>
-                        <button type="button" onclick="scSwapStrike()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 font-oswald font-bold uppercase text-xs px-3 py-2 rounded-lg cursor-pointer" title="Swap Strike"><i class="fa-solid fa-right-left"></i></button>
-                    </div>
-                    <datalist id="sc-bat-list">${batOptions.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
-                    <datalist id="sc-bowl-list">${bowlOptions.map(n => `<option value="${escapeHtml(n)}"></option>`).join('')}</datalist>
-                </div>
+            const scorerBody =
+                '<div class="space-y-4">' +
+                    actionBanner +
 
-                <!-- Ball-by-Ball Live Scoring Pad -->
-                <div class="bg-premium-950/90 border border-spl-gold/60 rounded-xl p-3.5 space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="text-xs font-oswald font-bold uppercase tracking-wider text-spl-gold"><i class="fa-solid fa-bolt mr-1"></i> Ball-by-Ball Scoring Pad</span>
-                        <div class="flex items-center gap-2 text-xs">
-                            <span class="text-gray-400 font-bold">Extra Runs (WD/NB/B/LB):</span>
-                            <input id="sc-extra-runs" type="number" min="0" max="6" value="0" class="w-14 bg-premium-900 border border-premium-600 rounded px-2 py-1 text-center text-white font-bold">
-                        </div>
-                    </div>
+                    '<!-- CricHeroes-Style Tap-to-Pick Batters & Bowler Row -->' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-stretch">' +
+                        '<button type="button" onclick="openChPlayerSheet(\'STRIKER\')" class="sm:col-span-5 text-left bg-premium-950 border-2 ' + (inn.striker ? 'border-emerald-400/80' : 'border-dashed border-spl-gold') + ' rounded-2xl p-3 flex items-center justify-between gap-2 hover:bg-premium-800/70 transition cursor-pointer">' +
+                            '<div class="min-w-0">' +
+                                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">🏏 Striker * (Tap to Pick)</p>' +
+                                '<p class="font-oswald text-lg font-bold text-white uppercase truncate">' + (inn.striker ? escapeHtml(inn.striker) : 'Select Striker') + '</p>' +
+                            '</div>' +
+                            '<span class="font-oswald font-extrabold text-lg text-spl-gold flex-shrink-0">' + (sStat ? sStat.runs + '(' + sStat.balls + ')' : '<i class="fa-solid fa-chevron-down text-xs"></i>') + '</span>' +
+                        '</button>' +
 
-                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                        <button type="button" onclick="scRecordBall('RUN', 0)" class="bg-premium-800 hover:bg-premium-700 border border-premium-600 text-white font-oswald font-bold text-lg py-2.5 rounded-xl cursor-pointer">0 • DOT</button>
-                        <button type="button" onclick="scRecordBall('RUN', 1)" class="bg-premium-800 hover:bg-premium-700 border border-premium-600 text-white font-oswald font-bold text-lg py-2.5 rounded-xl cursor-pointer">+1</button>
-                        <button type="button" onclick="scRecordBall('RUN', 2)" class="bg-premium-800 hover:bg-premium-700 border border-premium-600 text-white font-oswald font-bold text-lg py-2.5 rounded-xl cursor-pointer">+2</button>
-                        <button type="button" onclick="scRecordBall('RUN', 3)" class="bg-premium-800 hover:bg-premium-700 border border-premium-600 text-white font-oswald font-bold text-lg py-2.5 rounded-xl cursor-pointer">+3</button>
-                        <button type="button" onclick="scRecordBall('RUN', 4)" class="bg-blue-600 hover:bg-blue-500 border border-blue-300 text-white font-oswald font-extrabold text-lg py-2.5 rounded-xl shadow cursor-pointer">4 • FOUR</button>
-                        <button type="button" onclick="scRecordBall('RUN', 6)" class="bg-spl-gold hover:bg-spl-goldHover border border-white text-premium-950 font-oswald font-extrabold text-lg py-2.5 rounded-xl shadow cursor-pointer">6 • SIX</button>
-                    </div>
+                        '<div class="sm:col-span-2 flex items-center justify-center">' +
+                            '<button type="button" onclick="scSwapStrike()" class="ch-key w-full sm:w-12 h-11 sm:h-12 rounded-2xl bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/60 flex items-center justify-center gap-2 font-oswald font-bold text-xs uppercase shadow cursor-pointer" title="Swap Strike">' +
+                                '<i class="fa-solid fa-right-left"></i> <span class="sm:hidden">Swap Strike</span>' +
+                            '</button>' +
+                        '</div>' +
 
-                    <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center">
-                        <button type="button" onclick="scRecordBall('WD', 0)" class="bg-amber-600 hover:bg-amber-500 text-white font-oswald font-bold uppercase text-sm py-2.5 rounded-xl cursor-pointer">WIDE</button>
-                        <button type="button" onclick="scRecordBall('NB', 0)" class="bg-amber-700 hover:bg-amber-600 text-white font-oswald font-bold uppercase text-sm py-2.5 rounded-xl cursor-pointer">NO BALL</button>
-                        <button type="button" onclick="scRecordBall('BYE', 0)" class="bg-indigo-700 hover:bg-indigo-600 text-white font-oswald font-bold uppercase text-sm py-2.5 rounded-xl cursor-pointer">BYE</button>
-                        <button type="button" onclick="scRecordBall('LB', 0)" class="bg-indigo-800 hover:bg-indigo-700 text-white font-oswald font-bold uppercase text-sm py-2.5 rounded-xl cursor-pointer">LEG BYE</button>
-                        <select id="sc-wicket-type" class="bg-premium-900 border border-spl-red/70 rounded-xl px-2 py-2.5 text-xs font-bold text-white">
-                            <option value="Caught">Caught</option>
-                            <option value="Bowled">Bowled</option>
-                            <option value="Run Out">Run Out</option>
-                            <option value="LBW">LBW</option>
-                            <option value="Stumped">Stumped</option>
-                            <option value="Hit Wicket">Hit Wicket</option>
-                        </select>
-                        <button type="button" onclick="scRecordBall('WICKET', 0)" class="bg-spl-red hover:bg-red-700 text-white font-oswald font-extrabold uppercase text-sm py-2.5 rounded-xl shadow cursor-pointer"><i class="fa-solid fa-skull-crossbones mr-1"></i> WICKET</button>
-                    </div>
+                        '<button type="button" onclick="openChPlayerSheet(\'NONSTRIKER\')" class="sm:col-span-5 text-left bg-premium-950 border-2 ' + (inn.nonStriker ? 'border-premium-600' : 'border-dashed border-gray-500') + ' rounded-2xl p-3 flex items-center justify-between gap-2 hover:bg-premium-800/70 transition cursor-pointer">' +
+                            '<div class="min-w-0">' +
+                                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">Non-Striker (Tap to Pick)</p>' +
+                                '<p class="font-oswald text-lg font-bold text-gray-200 uppercase truncate">' + (inn.nonStriker ? escapeHtml(inn.nonStriker) : 'Select Non-Striker') + '</p>' +
+                            '</div>' +
+                            '<span class="font-oswald font-bold text-base text-gray-300 flex-shrink-0">' + (nsStat ? nsStat.runs + '(' + nsStat.balls + ')' : '<i class="fa-solid fa-chevron-down text-xs"></i>') + '</span>' +
+                        '</button>' +
+                    '</div>' +
 
-                    <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-premium-800">
-                        <button type="button" onclick="scUndoLastBall()" class="bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/60 font-oswald font-bold uppercase text-xs px-4 py-2 rounded-lg transition cursor-pointer">
-                            <i class="fa-solid fa-rotate-left mr-1"></i> Undo Last Ball
-                        </button>
-                        <button type="button" onclick="scResetCurrentInnings()" class="bg-red-900/40 hover:bg-spl-red text-red-300 hover:text-white border border-spl-red/60 font-oswald font-bold uppercase text-xs px-4 py-2 rounded-lg transition cursor-pointer">
-                            <i class="fa-solid fa-trash mr-1"></i> Reset Innings
-                        </button>
-                    </div>
-                </div>
-            `;
+                    '<button type="button" onclick="openChPlayerSheet(\'BOWLER\')" class="w-full text-left bg-premium-950 border-2 ' + (inn.bowler ? 'border-blue-400/80' : 'border-dashed border-blue-400') + ' rounded-2xl p-3 flex items-center justify-between gap-3 hover:bg-premium-800/70 transition cursor-pointer">' +
+                        '<div class="min-w-0">' +
+                            '<p class="text-[10px] font-extrabold uppercase tracking-wider text-blue-300">⚾ Current Bowler • ' + escapeHtml(inn.bowlingTeam) + ' (Tap to Change)</p>' +
+                            '<p class="font-oswald text-lg font-bold text-white uppercase truncate">' + (inn.bowler ? escapeHtml(inn.bowler) : 'Select Bowler') + '</p>' +
+                        '</div>' +
+                        '<span class="font-oswald font-extrabold text-base text-blue-300 flex-shrink-0">' + (bwStat ? bwStat.wickets + '/' + bwStat.runs + ' (' + formatOvers(bwStat.balls) + ')' : 'Pick <i class="fa-solid fa-chevron-down text-xs ml-1"></i>') + '</span>' +
+                    '</button>' +
+
+                    '<!-- CricHeroes-Style Tactile Scoring Keypad -->' +
+                    '<div class="bg-premium-950/90 border border-spl-gold/50 rounded-3xl p-3.5 sm:p-4 space-y-3">' +
+                        '<div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">' +
+                            '<button type="button" onclick="scRecordBall(\'RUN\', 0)" class="ch-key h-14 sm:h-16 rounded-2xl bg-premium-800 hover:bg-premium-700 border-2 border-premium-600 text-white font-russo text-2xl shadow-lg cursor-pointer">0</button>' +
+                            '<button type="button" onclick="scRecordBall(\'RUN\', 1)" class="ch-key h-14 sm:h-16 rounded-2xl bg-premium-800 hover:bg-premium-700 border-2 border-premium-600 text-white font-russo text-2xl shadow-lg cursor-pointer">1</button>' +
+                            '<button type="button" onclick="scRecordBall(\'RUN\', 2)" class="ch-key h-14 sm:h-16 rounded-2xl bg-premium-800 hover:bg-premium-700 border-2 border-premium-600 text-white font-russo text-2xl shadow-lg cursor-pointer">2</button>' +
+                            '<button type="button" onclick="scRecordBall(\'RUN\', 3)" class="ch-key h-14 sm:h-16 rounded-2xl bg-premium-800 hover:bg-premium-700 border-2 border-premium-600 text-white font-russo text-2xl shadow-lg cursor-pointer">3</button>' +
+                            '<button type="button" onclick="scRecordBall(\'RUN\', 4)" class="ch-key h-14 sm:h-16 rounded-2xl bg-blue-600 hover:bg-blue-500 border-2 border-blue-300 text-white font-russo text-2xl shadow-[0_0_15px_rgba(37,99,235,0.45)] cursor-pointer">4</button>' +
+                            '<button type="button" onclick="scRecordBall(\'RUN\', 6)" class="ch-key h-14 sm:h-16 rounded-2xl bg-spl-gold hover:bg-spl-goldHover border-2 border-white text-premium-950 font-russo text-2xl shadow-[0_0_18px_rgba(244,176,54,0.5)] cursor-pointer">6</button>' +
+                        '</div>' +
+
+                        '<div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">' +
+                            '<button type="button" onclick="openChExtrasSheet(\'WD\')" class="ch-key h-12 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-oswald font-extrabold text-base uppercase shadow cursor-pointer">WD</button>' +
+                            '<button type="button" onclick="openChExtrasSheet(\'NB\')" class="ch-key h-12 rounded-2xl bg-amber-700 hover:bg-amber-600 text-white font-oswald font-extrabold text-base uppercase shadow cursor-pointer">NB</button>' +
+                            '<button type="button" onclick="openChExtrasSheet(\'BYE\')" class="ch-key h-12 rounded-2xl bg-indigo-700 hover:bg-indigo-600 text-white font-oswald font-extrabold text-base uppercase shadow cursor-pointer">BYE</button>' +
+                            '<button type="button" onclick="openChExtrasSheet(\'LB\')" class="ch-key h-12 rounded-2xl bg-indigo-800 hover:bg-indigo-700 text-white font-oswald font-extrabold text-base uppercase shadow cursor-pointer">LB</button>' +
+                            '<button type="button" onclick="openChWicketSheet()" class="ch-key h-12 rounded-2xl bg-spl-red hover:bg-red-700 border-2 border-red-300 text-white font-oswald font-extrabold text-base uppercase shadow-lg cursor-pointer">OUT</button>' +
+                            '<button type="button" onclick="scUndoLastBall()" class="ch-key h-12 rounded-2xl bg-premium-800 hover:bg-amber-600 border border-amber-400/70 text-amber-300 hover:text-white font-oswald font-extrabold text-sm uppercase shadow cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i>UNDO</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+            const setupBody =
+                '<form onsubmit="scSaveMatchSetup(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-premium-950/80 border border-premium-700 rounded-2xl p-4">' +
+                    '<div>' +
+                        '<label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Team A Name</label>' +
+                        '<input id="sc-in-teamA" type="text" value="' + escapeHtml(m.teamA) + '" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Team B Name</label>' +
+                        '<input id="sc-in-teamB" type="text" value="' + escapeHtml(m.teamB) + '" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">' +
+                    '</div>' +
+                    '<div class="grid grid-cols-2 gap-2">' +
+                        '<div>' +
+                            '<label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Overs</label>' +
+                            '<input id="sc-in-overs" type="number" min="1" max="50" value="' + m.maxOvers + '" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' +
+                        '</div>' +
+                        '<div>' +
+                            '<label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Bat First</label>' +
+                            '<select id="sc-in-batfirst" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-2 py-2 text-xs text-white">' +
+                                '<option value="A"' + (batFirstVal === 'A' ? ' selected' : '') + '>Team A</option>' +
+                                '<option value="B"' + (batFirstVal === 'B' ? ' selected' : '') + '>Team B</option>' +
+                            '</select>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Match Status</label>' +
+                        '<select id="sc-in-status" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs font-bold text-white">' +
+                            '<option value="UPCOMING"' + (m.status === 'UPCOMING' ? ' selected' : '') + '>UPCOMING</option>' +
+                            '<option value="LIVE"' + (m.status === 'LIVE' ? ' selected' : '') + '>LIVE</option>' +
+                            '<option value="INNINGS_BREAK"' + (m.status === 'INNINGS_BREAK' ? ' selected' : '') + '>INNINGS BREAK</option>' +
+                            '<option value="COMPLETED"' + (m.status === 'COMPLETED' ? ' selected' : '') + '>COMPLETED</option>' +
+                        '</select>' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Toss Note</label>' +
+                        '<input id="sc-in-toss" type="text" value="' + escapeHtml(m.tossNote) + '" placeholder="e.g. Won toss &amp; chose to bat" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Match Result</label>' +
+                        '<input id="sc-in-result" type="text" value="' + escapeHtml(m.resultNote) + '" placeholder="e.g. Won by 14 runs" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' +
+                    '</div>' +
+                    '<div>' +
+                        '<label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Man of the Match</label>' +
+                        '<input id="sc-in-mom" type="text" value="' + escapeHtml(m.mom) + '" placeholder="Player name" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' +
+                    '</div>' +
+                    '<div class="flex items-end gap-2">' +
+                        '<button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-oswald font-bold uppercase text-sm py-2.5 rounded-xl shadow cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Save Setup</button>' +
+                        '<button type="button" onclick="scResetCurrentInnings()" class="bg-red-900/50 hover:bg-spl-red text-red-200 hover:text-white border border-spl-red/60 font-oswald font-bold uppercase text-xs px-3 py-2.5 rounded-xl cursor-pointer" title="Reset Current Innings"><i class="fa-solid fa-trash"></i></button>' +
+                    '</div>' +
+                '</form>';
+
+            desk.innerHTML =
+                '<div class="bg-gradient-to-b from-premium-800/95 to-premium-950 border-2 border-spl-gold rounded-3xl p-4 sm:p-5 shadow-[0_0_40px_rgba(244,176,54,0.22)] space-y-4">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-spl-gold/40">' +
+                        '<div class="inline-flex bg-premium-950 p-1 rounded-xl border border-premium-700">' +
+                            '<button type="button" onclick="setAdminDeskTab(\'SCORER\')" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (adminTab === 'SCORER' ? 'bg-spl-gold text-premium-950 shadow' : 'text-gray-300 hover:text-white') + '"><i class="fa-solid fa-bolt mr-1"></i> Live Scorer</button>' +
+                            '<button type="button" onclick="setAdminDeskTab(\'SETUP\')" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (adminTab === 'SETUP' ? 'bg-spl-gold text-premium-950 shadow' : 'text-gray-300 hover:text-white') + '"><i class="fa-solid fa-gear mr-1"></i> Match Setup</button>' +
+                        '</div>' +
+                        '<div class="inline-flex bg-premium-950 p-1 rounded-xl border border-premium-700">' +
+                            '<button type="button" onclick="scSwitchInnings(1)" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (m.currentInnings === 1 ? 'bg-emerald-600 text-white shadow' : 'text-gray-300 hover:text-white') + '">1st Inn</button>' +
+                            '<button type="button" onclick="scSwitchInnings(2)" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (m.currentInnings === 2 ? 'bg-emerald-600 text-white shadow' : 'text-gray-300 hover:text-white') + '">2nd Inn</button>' +
+                        '</div>' +
+                    '</div>' +
+                    (adminTab === 'SETUP' ? setupBody : scorerBody) +
+                '</div>';
         }
 
         function renderPlayingXIPanel() {
@@ -1384,108 +1711,95 @@
                 const selectedIds = new Set(xi.map(p => String(p.id)));
                 const u19InXI = xi.filter(p => p.u19).length;
 
-                const logoHtml = matchedTeam?.logo
-                    ? `<img src="${matchedTeam.logo}" class="w-9 h-9 rounded-lg bg-white p-0.5 object-contain border border-spl-gold flex-shrink-0">`
-                    : `<div class="w-9 h-9 rounded-lg bg-premium-800 border border-spl-gold flex items-center justify-center text-spl-gold text-sm flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>`;
+                const logoHtml = matchedTeam && matchedTeam.logo
+                    ? '<img src="' + matchedTeam.logo + '" class="w-9 h-9 rounded-lg bg-white p-0.5 object-contain border border-spl-gold flex-shrink-0">'
+                    : '<div class="w-9 h-9 rounded-lg bg-premium-800 border border-spl-gold flex items-center justify-center text-spl-gold text-sm flex-shrink-0"><i class="fa-solid fa-shield-halved"></i></div>';
 
                 if (isAdmin) {
-                    const franchiseOptions = `<option value="">-- Fetch Squad From Team List --</option>` + allTeams.map(t => {
-                        const sel = matchedTeam && String(matchedTeam.id) === String(t.id) ? 'selected' : '';
+                    const franchiseOptions = '<option value="">-- Fetch Squad From Team List --</option>' + allTeams.map(t => {
+                        const sel = matchedTeam && String(matchedTeam.id) === String(t.id) ? ' selected' : '';
                         const cnt = getTeamBoughtEntries(t.id).length;
-                        return `<option value="${escapeHtml(t.id)}" ${sel}>${escapeHtml(t.name || t.id)} (${cnt} Players)</option>`;
+                        return '<option value="' + escapeHtml(t.id) + '"' + sel + '>' + escapeHtml(t.name || t.id) + ' (' + cnt + ' Players)</option>';
                     }).join('');
 
                     const rosterGrid = roster.length === 0
-                        ? `<p class="text-xs text-gray-400 italic py-4 col-span-full text-center">Select a franchise above to load its sold players, or add a player below.</p>`
+                        ? '<p class="text-xs text-gray-400 italic py-4 col-span-full text-center">Select a franchise above to load its sold players, or add a player below.</p>'
                         : roster.map(p => {
                             const isPicked = selectedIds.has(String(p.id));
                             const photo = p.photo || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
-                            return `
-                                <button type="button" onclick="scTogglePlayingXIPlayer('${side}', '${escapeHtml(p.id)}')" class="text-left p-2 rounded-xl border transition flex items-center gap-2 cursor-pointer ${isPicked ? 'bg-emerald-950/80 border-emerald-400 shadow' : 'bg-premium-950 border-premium-700 hover:border-spl-gold/70'}">
-                                    <img src="${photo}" onerror="this.onerror=null;this.src='https://placehold.co/80x80/16294D/F4B036?text=SPL';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">
-                                    <div class="min-w-0 flex-grow">
-                                        <p class="font-oswald font-bold text-xs text-white uppercase truncate">${escapeHtml(p.name)}</p>
-                                        <p class="text-[9px] text-blue-300 truncate">${escapeHtml(p.skill)}${p.u19 ? ' • U-19' : ''}${p.isOutside ? ' • Outside' : ''}</p>
-                                    </div>
-                                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] flex-shrink-0 ${isPicked ? 'bg-emerald-500 text-white' : 'bg-premium-800 text-gray-400'}">
-                                        <i class="fa-solid ${isPicked ? 'fa-check' : 'fa-plus'}"></i>
-                                    </span>
-                                </button>
-                            `;
+                            return '<button type="button" onclick="scTogglePlayingXIPlayer(\'' + side + '\', \'' + escapeHtml(p.id) + '\')" class="text-left p-2 rounded-xl border transition flex items-center gap-2 cursor-pointer ' +
+                                (isPicked ? 'bg-emerald-950/80 border-emerald-400 shadow' : 'bg-premium-950 border-premium-700 hover:border-spl-gold/70') + '">' +
+                                '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">' +
+                                '<div class="min-w-0 flex-grow">' +
+                                    '<p class="font-oswald font-bold text-xs text-white uppercase truncate">' + escapeHtml(p.name) + '</p>' +
+                                    '<p class="text-[9px] text-blue-300 truncate">' + escapeHtml(p.skill) + (p.u19 ? ' • U-19' : '') + (p.isOutside ? ' • Outside' : '') + '</p>' +
+                                '</div>' +
+                                '<span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] flex-shrink-0 ' + (isPicked ? 'bg-emerald-500 text-white' : 'bg-premium-800 text-gray-400') + '">' +
+                                    '<i class="fa-solid ' + (isPicked ? 'fa-check' : 'fa-plus') + '"></i>' +
+                                '</span>' +
+                            '</button>';
                         }).join('');
 
-                    return `
-                        <div class="bg-premium-900 border border-spl-gold/60 rounded-2xl p-4 space-y-3 shadow-xl">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    ${logoHtml}
-                                    <div class="min-w-0">
-                                        <p class="text-[10px] font-extrabold uppercase text-spl-gold">Playing XI: ${xi.length}/11 • U-19: ${u19InXI}</p>
-                                        <h5 class="font-oswald text-lg font-bold uppercase text-white truncate">${escapeHtml(teamName)}</h5>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1.5">
-                                    <button type="button" onclick="scAutoPickPlayingXI('${side}')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Auto-Pick 11</button>
-                                    <button type="button" onclick="scClearPlayingXI('${side}')" class="bg-premium-800 hover:bg-red-700 text-gray-300 hover:text-white text-[10px] font-bold uppercase px-2 py-1 rounded-lg cursor-pointer">Clear</button>
-                                </div>
-                            </div>
-
-                            <select onchange="scLinkFranchiseToSide('${side}', this.value)" class="w-full bg-premium-950 border border-spl-gold/60 rounded-lg px-2.5 py-1.5 text-xs font-bold text-spl-gold focus:outline-none">
-                                ${franchiseOptions}
-                            </select>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">${rosterGrid}</div>
-
-                            <div class="flex flex-wrap gap-1.5 pt-2 border-t border-premium-800">
-                                <input id="sc-out-name-${side}" type="text" placeholder="Add Outside / Extra Player Name" class="flex-grow min-w-[140px] bg-premium-950 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-spl-gold">
-                                <select id="sc-out-skill-${side}" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-gray-200">
-                                    <option value="All-Rounder">All-Rounder</option>
-                                    <option value="Batsman">Batsman</option>
-                                    <option value="Bowler">Bowler</option>
-                                </select>
-                                <button type="button" onclick="scAddOutsidePlayer('${side}')" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg cursor-pointer">+ Add Player</button>
-                            </div>
-                        </div>
-                    `;
+                    return '<div class="bg-premium-900 border border-spl-gold/60 rounded-2xl p-4 space-y-3 shadow-xl">' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
+                            '<div class="flex items-center gap-2 min-w-0">' +
+                                logoHtml +
+                                '<div class="min-w-0">' +
+                                    '<p class="text-[10px] font-extrabold uppercase text-spl-gold">Playing XI: ' + xi.length + '/11 • U-19: ' + u19InXI + '</p>' +
+                                    '<h5 class="font-oswald text-lg font-bold uppercase text-white truncate">' + escapeHtml(teamName) + '</h5>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-1.5">' +
+                                '<button type="button" onclick="scAutoPickPlayingXI(\'' + side + '\')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Auto-Pick 11</button>' +
+                                '<button type="button" onclick="scClearPlayingXI(\'' + side + '\')" class="bg-premium-800 hover:bg-red-700 text-gray-300 hover:text-white text-[10px] font-bold uppercase px-2 py-1 rounded-lg cursor-pointer">Clear</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<select onchange="scLinkFranchiseToSide(\'' + side + '\', this.value)" class="w-full bg-premium-950 border border-spl-gold/60 rounded-lg px-2.5 py-1.5 text-xs font-bold text-spl-gold focus:outline-none">' + franchiseOptions + '</select>' +
+                        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">' + rosterGrid + '</div>' +
+                        '<div class="flex flex-wrap gap-1.5 pt-2 border-t border-premium-800">' +
+                            '<input id="sc-out-name-' + side + '" type="text" placeholder="Add Outside / Extra Player" class="flex-grow min-w-[130px] bg-premium-950 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-spl-gold">' +
+                            '<select id="sc-out-skill-' + side + '" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-gray-200">' +
+                                '<option value="All-Rounder">All-Rounder</option>' +
+                                '<option value="Batsman">Batsman</option>' +
+                                '<option value="Bowler">Bowler</option>' +
+                            '</select>' +
+                            '<button type="button" onclick="scAddOutsidePlayer(\'' + side + '\')" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg cursor-pointer">+ Add</button>' +
+                        '</div>' +
+                    '</div>';
                 }
 
-                // Viewer Mode: Show Playing XI (or matched franchise squad if toss hasn't happened yet)
                 const displayPlayers = xi.length > 0 ? xi : roster;
-                const subLabel = xi.length > 0 ? `Official Playing XI (${xi.length}/11)` : (roster.length > 0 ? `Team Squad (${roster.length} Players • XI Pending Toss)` : 'Playing XI Pending');
+                const subLabel = xi.length > 0 ? 'Official Playing XI (' + xi.length + '/11)' : (roster.length > 0 ? 'Team Squad (' + roster.length + ' Players • XI Pending Toss)' : 'Playing XI Pending');
                 const listHtml = displayPlayers.length === 0
-                    ? `<p class="text-xs text-gray-400 italic py-4 text-center">Playing XI will be announced at toss time.</p>`
-                    : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                        ${displayPlayers.map((p, idx) => {
+                    ? '<p class="text-xs text-gray-400 italic py-4 text-center">Playing XI will be announced at toss time.</p>'
+                    : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' +
+                        displayPlayers.map((p, idx) => {
                             const fullPl = approvedPlayers.find(x => String(x.id) === String(p.id));
                             const photo = p.photo || resolvePlayerPhoto(fullPl) || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
-                            return `
-                                <div class="bg-premium-950 border border-premium-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-2">
-                                    <span class="font-oswald font-bold text-xs text-spl-gold w-4">${idx + 1}.</span>
-                                    <img src="${photo}" onerror="this.onerror=null;this.src='https://placehold.co/80x80/16294D/F4B036?text=SPL';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">
-                                    <div class="min-w-0 flex-grow">
-                                        <p class="font-oswald font-bold text-xs text-white uppercase truncate">${escapeHtml(p.name)}</p>
-                                        <p class="text-[9px] text-blue-300 truncate">${escapeHtml(p.skill || 'Player')}${p.u19 ? ' • U-19' : ''}${p.isOutside ? ' • Outside' : ''}</p>
-                                    </div>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>`;
+                            return '<div class="bg-premium-950 border border-premium-700/80 rounded-xl px-2.5 py-1.5 flex items-center gap-2">' +
+                                '<span class="font-oswald font-bold text-xs text-spl-gold w-4">' + (idx + 1) + '.</span>' +
+                                '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">' +
+                                '<div class="min-w-0 flex-grow">' +
+                                    '<p class="font-oswald font-bold text-xs text-white uppercase truncate">' + escapeHtml(p.name) + '</p>' +
+                                    '<p class="text-[9px] text-blue-300 truncate">' + escapeHtml(p.skill || 'Player') + (p.u19 ? ' • U-19' : '') + (p.isOutside ? ' • Outside' : '') + '</p>' +
+                                '</div>' +
+                            '</div>';
+                        }).join('') +
+                      '</div>';
 
-                return `
-                    <div class="bg-premium-900 border border-premium-700 rounded-2xl p-4 space-y-2.5 shadow-xl">
-                        <div class="flex items-center gap-2 pb-2 border-b border-premium-800">
-                            ${logoHtml}
-                            <div class="min-w-0">
-                                <p class="text-[10px] font-extrabold uppercase text-spl-gold">${subLabel}</p>
-                                <h5 class="font-oswald text-lg font-bold uppercase text-white truncate">${escapeHtml(teamName)}</h5>
-                            </div>
-                        </div>
-                        ${listHtml}
-                    </div>
-                `;
+                return '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-4 space-y-2.5 shadow-xl">' +
+                    '<div class="flex items-center gap-2 pb-2 border-b border-premium-800">' +
+                        logoHtml +
+                        '<div class="min-w-0">' +
+                            '<p class="text-[10px] font-extrabold uppercase text-spl-gold">' + subLabel + '</p>' +
+                            '<h5 class="font-oswald text-lg font-bold uppercase text-white truncate">' + escapeHtml(teamName) + '</h5>' +
+                        '</div>' +
+                    '</div>' +
+                    listHtml +
+                '</div>';
             };
 
-            panel.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${buildSideCard('A')}${buildSideCard('B')}</div>`;
+            panel.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' + buildSideCard('A') + buildSideCard('B') + '</div>';
         }
 
         function renderScorecardTables() {
@@ -1499,102 +1813,87 @@
             const totalExtras = (Number(ex.wd) || 0) + (Number(ex.nb) || 0) + (Number(ex.b) || 0) + (Number(ex.lb) || 0);
 
             const batRows = battersList.length === 0
-                ? `<tr><td colspan="7" class="py-5 text-center text-xs text-gray-400 italic">Batting scorecard will appear once play starts.</td></tr>`
+                ? '<tr><td colspan="7" class="py-5 text-center text-xs text-gray-400 italic">Batting scorecard will appear once play starts.</td></tr>'
                 : battersList.map(([name, st]) => {
                     const sr = st.balls > 0 ? ((st.runs / st.balls) * 100).toFixed(1) : '0.0';
                     const isCrease = !st.out && (name === inn.striker || name === inn.nonStriker);
-                    return `
-                        <tr class="border-t border-premium-800/80 hover:bg-premium-800/40">
-                            <td class="py-2 px-3 font-bold text-white text-xs sm:text-sm">${escapeHtml(name)}${name === inn.striker ? ' <span class="text-spl-gold">*</span>' : ''}</td>
-                            <td class="py-2 px-2 text-[11px] ${isCrease ? 'text-emerald-400 font-semibold' : 'text-gray-400'}">${escapeHtml(st.howOut || 'not out')}</td>
-                            <td class="py-2 px-2 text-right font-oswald font-bold text-sm text-spl-gold">${st.runs}</td>
-                            <td class="py-2 px-2 text-right text-xs text-gray-300">${st.balls}</td>
-                            <td class="py-2 px-2 text-right text-xs text-gray-300">${st.fours || 0}</td>
-                            <td class="py-2 px-2 text-right text-xs text-gray-300">${st.sixes || 0}</td>
-                            <td class="py-2 px-3 text-right text-xs text-blue-300">${sr}</td>
-                        </tr>
-                    `;
+                    return '<tr class="border-t border-premium-800/80 hover:bg-premium-800/40">' +
+                        '<td class="py-2 px-3 font-bold text-white text-xs sm:text-sm">' + escapeHtml(name) + (name === inn.striker ? ' <span class="text-spl-gold">*</span>' : '') + '</td>' +
+                        '<td class="py-2 px-2 text-[11px] ' + (isCrease ? 'text-emerald-400 font-semibold' : 'text-gray-400') + '">' + escapeHtml(st.howOut || 'not out') + '</td>' +
+                        '<td class="py-2 px-2 text-right font-oswald font-bold text-sm text-spl-gold">' + st.runs + '</td>' +
+                        '<td class="py-2 px-2 text-right text-xs text-gray-300">' + st.balls + '</td>' +
+                        '<td class="py-2 px-2 text-right text-xs text-gray-300">' + (st.fours || 0) + '</td>' +
+                        '<td class="py-2 px-2 text-right text-xs text-gray-300">' + (st.sixes || 0) + '</td>' +
+                        '<td class="py-2 px-3 text-right text-xs text-blue-300">' + sr + '</td>' +
+                    '</tr>';
                 }).join('');
 
             const bowlRows = bowlersList.length === 0
-                ? `<tr><td colspan="5" class="py-5 text-center text-xs text-gray-400 italic">Bowling figures will appear once play starts.</td></tr>`
+                ? '<tr><td colspan="5" class="py-5 text-center text-xs text-gray-400 italic">Bowling figures will appear once play starts.</td></tr>'
                 : bowlersList.map(([name, st]) => {
-                    const econ = st.balls > 0 ? ((st.runs / (st.balls / 6))).toFixed(2) : '0.00';
-                    return `
-                        <tr class="border-t border-premium-800/80 hover:bg-premium-800/40">
-                            <td class="py-2 px-3 font-bold text-white text-xs sm:text-sm">${escapeHtml(name)}${name === inn.bowler ? ' <span class="text-blue-300">⚾</span>' : ''}</td>
-                            <td class="py-2 px-2 text-right text-xs text-gray-200">${formatOvers(st.balls)}</td>
-                            <td class="py-2 px-2 text-right text-xs text-gray-200">${st.runs}</td>
-                            <td class="py-2 px-2 text-right font-oswald font-bold text-sm text-spl-gold">${st.wickets}</td>
-                            <td class="py-2 px-3 text-right text-xs text-blue-300">${econ}</td>
-                        </tr>
-                    `;
+                    const econ = st.balls > 0 ? (st.runs / (st.balls / 6)).toFixed(2) : '0.00';
+                    return '<tr class="border-t border-premium-800/80 hover:bg-premium-800/40">' +
+                        '<td class="py-2 px-3 font-bold text-white text-xs sm:text-sm">' + escapeHtml(name) + (name === inn.bowler ? ' <span class="text-blue-300">⚾</span>' : '') + '</td>' +
+                        '<td class="py-2 px-2 text-right text-xs text-gray-200">' + formatOvers(st.balls) + '</td>' +
+                        '<td class="py-2 px-2 text-right text-xs text-gray-200">' + st.runs + '</td>' +
+                        '<td class="py-2 px-2 text-right font-oswald font-bold text-sm text-spl-gold">' + st.wickets + '</td>' +
+                        '<td class="py-2 px-3 text-right text-xs text-blue-300">' + econ + '</td>' +
+                    '</tr>';
                 }).join('');
 
-            container.innerHTML = `
-                <div class="bg-premium-900 border border-premium-700 rounded-2xl overflow-hidden shadow-2xl">
-                    <div class="bg-premium-950 px-4 py-3 border-b border-premium-800 flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex gap-2">
-                            <button type="button" onclick="setScorecardInningsTab(1)" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ${activeInningsTab === 1 ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white'}">
-                                1st Innings: ${escapeHtml(m.innings1.battingTeam)} (${m.innings1.runs}/${m.innings1.wickets})
-                            </button>
-                            <button type="button" onclick="setScorecardInningsTab(2)" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ${activeInningsTab === 2 ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white'}">
-                                2nd Innings: ${escapeHtml(m.innings2.battingTeam)} (${m.innings2.runs}/${m.innings2.wickets})
-                            </button>
-                        </div>
-                        <span class="text-xs font-bold text-spl-gold">Extras: ${totalExtras} (WD ${ex.wd || 0}, NB ${ex.nb || 0}, B ${ex.b || 0}, LB ${ex.lb || 0})</span>
-                    </div>
+            container.innerHTML =
+                '<div class="bg-premium-900 border border-premium-700 rounded-2xl overflow-hidden shadow-2xl">' +
+                    '<div class="bg-premium-950 px-4 py-3 border-b border-premium-800 flex flex-wrap items-center justify-between gap-2">' +
+                        '<div class="flex flex-wrap gap-2">' +
+                            '<button type="button" onclick="setScorecardInningsTab(1)" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (activeInningsTab === 1 ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white') + '">' +
+                                '1st Inn: ' + escapeHtml(m.innings1.battingTeam) + ' (' + m.innings1.runs + '/' + m.innings1.wickets + ')' +
+                            '</button>' +
+                            '<button type="button" onclick="setScorecardInningsTab(2)" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (activeInningsTab === 2 ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white') + '">' +
+                                '2nd Inn: ' + escapeHtml(m.innings2.battingTeam) + ' (' + m.innings2.runs + '/' + m.innings2.wickets + ')' +
+                            '</button>' +
+                        '</div>' +
+                        '<span class="text-xs font-bold text-spl-gold">Extras: ' + totalExtras + ' (WD ' + (ex.wd || 0) + ', NB ' + (ex.nb || 0) + ', B ' + (ex.b || 0) + ', LB ' + (ex.lb || 0) + ')</span>' +
+                    '</div>' +
 
-                    <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-premium-800">
-                        <div class="lg:col-span-7 overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-premium-950/70 text-[10px] font-extrabold uppercase tracking-wider text-spl-gold">
-                                    <tr>
-                                        <th class="py-2.5 px-3">Batter</th>
-                                        <th class="py-2.5 px-2">Status</th>
-                                        <th class="py-2.5 px-2 text-right">R</th>
-                                        <th class="py-2.5 px-2 text-right">B</th>
-                                        <th class="py-2.5 px-2 text-right">4s</th>
-                                        <th class="py-2.5 px-2 text-right">6s</th>
-                                        <th class="py-2.5 px-3 text-right">SR</th>
-                                    </tr>
-                                </thead>
-                                <tbody>${batRows}</tbody>
-                            </table>
-                        </div>
-                        <div class="lg:col-span-5 overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead class="bg-premium-950/70 text-[10px] font-extrabold uppercase tracking-wider text-blue-300">
-                                    <tr>
-                                        <th class="py-2.5 px-3">Bowler</th>
-                                        <th class="py-2.5 px-2 text-right">O</th>
-                                        <th class="py-2.5 px-2 text-right">R</th>
-                                        <th class="py-2.5 px-2 text-right">W</th>
-                                        <th class="py-2.5 px-3 text-right">Econ</th>
-                                    </tr>
-                                </thead>
-                                <tbody>${bowlRows}</tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            `;
+                    '<div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-premium-800">' +
+                        '<div class="lg:col-span-7 overflow-x-auto">' +
+                            '<table class="w-full text-left border-collapse">' +
+                                '<thead class="bg-premium-950/70 text-[10px] font-extrabold uppercase tracking-wider text-spl-gold">' +
+                                    '<tr><th class="py-2.5 px-3">Batter</th><th class="py-2.5 px-2">Status</th><th class="py-2.5 px-2 text-right">R</th><th class="py-2.5 px-2 text-right">B</th><th class="py-2.5 px-2 text-right">4s</th><th class="py-2.5 px-2 text-right">6s</th><th class="py-2.5 px-3 text-right">SR</th></tr>' +
+                                '</thead>' +
+                                '<tbody>' + batRows + '</tbody>' +
+                            '</table>' +
+                        '</div>' +
+                        '<div class="lg:col-span-5 overflow-x-auto">' +
+                            '<table class="w-full text-left border-collapse">' +
+                                '<thead class="bg-premium-950/70 text-[10px] font-extrabold uppercase tracking-wider text-blue-300">' +
+                                    '<tr><th class="py-2.5 px-3">Bowler</th><th class="py-2.5 px-2 text-right">O</th><th class="py-2.5 px-2 text-right">R</th><th class="py-2.5 px-2 text-right">W</th><th class="py-2.5 px-3 text-right">Econ</th></tr>' +
+                                '</thead>' +
+                                '<tbody>' + bowlRows + '</tbody>' +
+                            '</table>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
         }
 
         function renderAll() {
-            document.getElementById('nav-admin-login-btn')?.classList.toggle('hidden', isAdmin);
-            document.getElementById('nav-admin-logout-btn')?.classList.toggle('hidden', !isAdmin);
-            renderScorecardMatchesStrip();
-            renderActiveMatchBoard();
-            renderAdminScoringDesk();
-            renderPlayingXIPanel();
-            renderScorecardTables();
+            try {
+                document.getElementById('nav-admin-login-btn')?.classList.toggle('hidden', isAdmin);
+                document.getElementById('nav-admin-logout-btn')?.classList.toggle('hidden', !isAdmin);
+                renderScorecardMatchesStrip();
+                renderActiveMatchBoard();
+                renderAdminScoringDesk();
+                renderPlayingXIPanel();
+                renderScorecardTables();
+            } catch (err) {
+                console.error('Render error:', err);
+            }
         }
 
-        // --- DATA FETCHING (FRANCHISES, SOLD PLAYERS, APPROVED PLAYERS & SCORECARDS) ---
+        // --- DATA FETCHING (REST API FIRST — NEVER BLOCKS UI) ---
         async function loadFranchises() {
             try {
-                const res = await fetchWithTimeout(`${BASE_REST}/artifacts/${myAppId}/public/data/teams?pageSize=50`, 8000);
+                const res = await fetchWithTimeout(BASE_REST + '/artifacts/' + myAppId + '/public/data/teams?pageSize=50', 8000);
                 if (res.ok) {
                     const json = await res.json();
                     const list = (json.documents || []).map(d => {
@@ -1607,9 +1906,7 @@
                         renderAll();
                     }
                 }
-            } catch (err) {
-                console.warn('Teams fetch warning:', err);
-            }
+            } catch (err) {}
         }
 
         async function loadAuctionSoldState() {
@@ -1620,23 +1917,19 @@
                     const f = json.fields || {};
                     const incoming = {};
                     for (const k in f) incoming[k] = decodeRestVal(f[k]);
-                    liveState = {
-                        ...liveState,
-                        ...incoming,
+                    liveState = Object.assign({}, liveState, incoming, {
                         soldPlayers: (incoming.soldPlayers && typeof incoming.soldPlayers === 'object') ? incoming.soldPlayers : {}
-                    };
+                    });
                     renderAll();
                 }
-            } catch (err) {
-                console.warn('Auction state fetch warning:', err);
-            }
+            } catch (err) {}
         }
 
         async function loadApprovedPlayers() {
             const mask = ['name', 'srNo', 'skill', 'village', 'panchayat', 'dob', 'status']
-                .map(f => `mask.fieldPaths=${encodeURIComponent(f)}`).join('&');
+                .map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&');
             try {
-                const res = await fetchWithTimeout(`${BASE_REST}/artifacts/${myAppId}/public/data/players?pageSize=300&${mask}`, 9000);
+                const res = await fetchWithTimeout(BASE_REST + '/artifacts/' + myAppId + '/public/data/players?pageSize=300&' + mask, 9000);
                 if (res.ok) {
                     const json = await res.json();
                     const list = (json.documents || []).map(d => {
@@ -1650,24 +1943,22 @@
                         hydratePhotosInBackground();
                     }
                 }
-            } catch (err) {
-                console.warn('Players fetch warning:', err);
-            }
+            } catch (err) {}
         }
 
         async function hydratePhotosInBackground() {
             let pageToken = '';
-            const base = `${BASE_REST}/artifacts/${myAppId}/public/data/players?pageSize=15&mask.fieldPaths=photo`;
+            const base = BASE_REST + '/artifacts/' + myAppId + '/public/data/players?pageSize=15&mask.fieldPaths=photo';
             for (let page = 0; page < 25; page++) {
                 try {
-                    const url = pageToken ? `${base}&pageToken=${encodeURIComponent(pageToken)}` : base;
+                    const url = pageToken ? base + '&pageToken=' + encodeURIComponent(pageToken) : base;
                     const res = await fetchWithTimeout(url, 8000);
                     if (!res.ok) break;
                     const json = await res.json();
                     let updated = false;
                     (json.documents || []).forEach(d => {
                         const id = d.name.split('/').pop();
-                        const photo = decodeRestVal(d.fields?.photo);
+                        const photo = decodeRestVal(d.fields && d.fields.photo);
                         if (photo) {
                             playerPhotoCache.set(String(id), photo);
                             updated = true;
@@ -1684,33 +1975,31 @@
 
         async function loadAllScorecards() {
             try {
-                const res = await fetchWithTimeout(`${BASE_REST}/${SC_COLLECTION_PATH}?pageSize=50`, 8000);
+                const res = await fetchWithTimeout(BASE_REST + '/' + SC_COLLECTION_PATH + '?pageSize=50', 8000);
                 if (res.ok) {
                     const json = await res.json();
                     (json.documents || []).forEach(d => {
                         const id = d.name.split('/').pop();
-                        const obj = { id };
+                        const obj = { id: id };
                         for (const k in (d.fields || {})) obj[k] = decodeRestVal(d.fields[k]);
                         scorecardsMap[id] = obj;
                     });
                     renderAll();
                 }
-            } catch (err) {
-                console.warn('Scorecards fetch warning:', err);
-            }
+            } catch (err) {}
         }
 
-        window.syncAllNow = async function() {
+        window.syncAllNow = async function () {
             await Promise.all([loadFranchises(), loadAuctionSoldState(), loadApprovedPlayers(), loadAllScorecards()]);
         };
 
-        // --- INIT ---
-        async function initApp() {
+        // Optional Real-Time Firebase SDK upgrade (non-blocking dynamic import)
+        async function tryConnectRealtimeFirebase() {
             try {
-                if (localStorage.getItem(ADMIN_KEY) === '1') isAdmin = true;
-            } catch (e) {}
-
-            try {
+                const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
+                const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
+                const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+                firestoreMod = fsMod;
                 const firebaseConfig = {
                     apiKey: "AIzaSyDub6J70tx5i9plbWrHWLuO1LVFkyxXMls",
                     authDomain: "spl-santuri-premier-league.firebaseapp.com",
@@ -1719,34 +2008,49 @@
                     messagingSenderId: "82581808443",
                     appId: "1:82581808443:web:82eca1ec7bf17577e1831e"
                 };
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = initializeFirestore(app, { experimentalForceLongPolling: true });
-                onAuthStateChanged(auth, (user) => {
-                    if (!user) signInAnonymously(auth).catch(() => {});
+                const app = appMod.initializeApp(firebaseConfig);
+                const auth = authMod.getAuth(app);
+                db = fsMod.initializeFirestore(app, { experimentalForceLongPolling: true });
+                authMod.onAuthStateChanged(auth, (user) => {
+                    if (!user) authMod.signInAnonymously(auth).catch(() => {});
                 });
-
-                // Real-time Firestore listener for live scorecards
-                onSnapshot(collection(db, 'artifacts', myAppId, 'public', 'data', 'scorecards'), (snap) => {
+                fsMod.onSnapshot(fsMod.collection(db, 'artifacts', myAppId, 'public', 'data', 'scorecards'), (snap) => {
                     snap.forEach(d => {
-                        scorecardsMap[d.id] = { id: d.id, ...d.data() };
+                        scorecardsMap[d.id] = Object.assign({ id: d.id }, d.data());
                     });
                     renderAll();
                 }, () => {});
             } catch (err) {
-                console.warn('Firebase init fallback:', err);
+                console.warn('Realtime SDK optional; REST polling active:', err);
             }
-
-            renderAll();
-            await syncAllNow();
-
-            // Background polling fallback for viewers
-            setInterval(() => {
-                if (!isAdmin) loadAllScorecards();
-            }, 6000);
         }
 
-        initApp();
+        function initApp() {
+            try {
+                if (localStorage.getItem(ADMIN_KEY) === '1') isAdmin = true;
+            } catch (e) {}
+
+            // 1. Render UI immediately (0ms — never blank!)
+            renderAll();
+
+            // 2. Fetch live squads, players & scorecards via REST
+            syncAllNow();
+
+            // 3. Upgrade to real-time Firestore listener if environment permits
+            tryConnectRealtimeFirebase();
+
+            // 4. Keep viewers synced every 5 seconds
+            setInterval(() => {
+                if (!isAdmin) loadAllScorecards();
+            }, 5000);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    })();
     </script>
 </body>
 </html>
