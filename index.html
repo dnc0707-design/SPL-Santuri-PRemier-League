@@ -596,13 +596,13 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" id="btn-save-real-pdf" onclick="downloadSoldTeamsRealPDF(this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-oswald font-bold uppercase text-xs sm:text-sm px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <button type="button" id="btn-save-real-pdf" onclick="downloadSoldTeamsRealPDF(this)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-file-arrow-down"></i> <span>Save PDF</span>
                     </button>
-                    <button type="button" onclick="printSoldTeamsPDF()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <button type="button" onclick="printSoldTeamsPDF()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-print"></i> <span>Print</span>
                     </button>
-                    <button type="button" onclick="downloadSoldTeamsPDFHTML()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <button type="button" onclick="downloadSoldTeamsPDFHTML()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs sm:text-sm tracking-wider px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-download"></i> <span>HTML File</span>
                     </button>
                     <button type="button" onclick="closeSoldTeamsPDFModal()" class="bg-spl-red hover:bg-red-700 text-white font-bold uppercase text-xs px-3.5 py-2 rounded-lg transition cursor-pointer">
@@ -615,21 +615,21 @@
     </div>
 
     <!-- ====================================================================== -->
-    <!-- PHOTO GALLERY LIGHTBOX MODAL                                           -->
+    <!-- PHOTO GALLERY FULL-SCREEN LIGHTBOX MODAL                               -->
     <!-- ====================================================================== -->
     <div id="gallery-lightbox-modal" class="hidden fixed inset-0 z-[260] bg-premium-950/95 backdrop-blur-md flex items-center justify-center p-4" onclick="closeGalleryLightbox()">
-        <div class="bg-premium-900 border-2 border-spl-gold rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between px-4 py-3 bg-premium-950 border-b border-premium-700">
+        <div class="max-w-4xl w-full bg-premium-900 border-2 border-spl-gold rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+            <div class="bg-premium-950 px-4 py-3 border-b border-spl-gold/50 flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                    <h4 id="lightbox-title" class="font-oswald text-lg sm:text-xl font-bold uppercase text-spl-gold truncate">SPL Photo</h4>
+                    <h4 id="lightbox-title" class="font-oswald text-lg font-bold uppercase text-spl-gold truncate">SPL Photo</h4>
                     <p id="lightbox-subtitle" class="text-xs text-gray-300 truncate"></p>
                 </div>
-                <button type="button" onclick="closeGalleryLightbox()" class="bg-spl-red hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold uppercase cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
+                <button type="button" onclick="closeGalleryLightbox()" class="bg-spl-red hover:bg-red-700 text-white text-xs font-bold uppercase px-3 py-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1"></i> Close
                 </button>
             </div>
-            <div class="p-3 bg-black flex items-center justify-center max-h-[75vh]">
-                <img id="lightbox-img" src="" alt="Gallery Photo" class="max-h-[70vh] w-auto object-contain rounded-lg">
+            <div class="p-3 sm:p-5 bg-black/70 flex items-center justify-center max-h-[78vh]">
+                <img id="lightbox-img" src="" alt="SPL Gallery Full View" class="max-h-[70vh] max-w-full rounded-xl object-contain shadow-2xl">
             </div>
         </div>
     </div>
@@ -671,8 +671,24 @@
                 </div>
             </div>
 
-            <div class="p-3 sm:p-5 overflow-y-auto flex-grow space-y-5">
-                <div class="space-y-3">
+            <div id="sc-modal-scroll-body" class="p-3 sm:p-5 overflow-y-auto flex-grow space-y-5">
+                <!-- Top View Switcher: Live Match vs Match Schedule Tab -->
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-premium-950/90 border border-spl-gold/40 p-1.5 rounded-2xl">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="sc-view-tab-LIVE" onclick="setScorecardViewMode('LIVE')" class="px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 bg-premium-800 text-gray-300 hover:text-white">
+                            <i class="fa-solid fa-baseball-bat-ball"></i> <span id="sc-live-tab-label">Live Match</span>
+                        </button>
+                        <button type="button" id="sc-view-tab-SCHEDULE" onclick="setScorecardViewMode('SCHEDULE')" class="px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 bg-spl-gold text-premium-950 shadow">
+                            <i class="fa-solid fa-calendar-days"></i> <span>Match Schedule (13)</span>
+                        </button>
+                    </div>
+                    <button type="button" id="sc-back-to-schedule-btn" onclick="setScorecardViewMode('SCHEDULE')" class="hidden bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-xl transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> All Matches Schedule
+                    </button>
+                </div>
+
+                <!-- TAB 1: MATCH SCHEDULE (ALL 13 MATCHES) -->
+                <div id="sc-schedule-panel" class="space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex flex-wrap gap-1.5">
                             <button type="button" onclick="setScorecardDayFilter('ALL')" id="sc-day-ALL" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-spl-gold text-premium-950 shadow cursor-pointer">All 13 Matches</button>
@@ -680,15 +696,18 @@
                             <button type="button" onclick="setScorecardDayFilter('DAY2')" id="sc-day-DAY2" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 2 • Sparrow (B)</button>
                             <button type="button" onclick="setScorecardDayFilter('DAY3')" id="sc-day-DAY3" class="px-3 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-premium-800 text-gray-200 hover:text-white cursor-pointer">Day 3 • SF &amp; Final</button>
                         </div>
-                        <span class="text-[11px] text-gray-400 font-semibold"><i class="fa-solid fa-circle-dot text-green-400 mr-1"></i> Click any match card below to view full live scorecard</span>
+                        <span class="text-[11px] text-gray-400 font-semibold"><i class="fa-solid fa-circle-dot text-green-400 mr-1"></i> Click any match card to open focused live scorecard</span>
                     </div>
                     <div id="sc-matches-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
                 </div>
 
-                <div id="sc-active-match-board" class="space-y-4"></div>
-                <div id="sc-admin-scoring-desk" class="hidden space-y-4"></div>
-                <div id="sc-playing-xi-panel" class="space-y-4"></div>
-                <div id="sc-full-scorecard-tables" class="space-y-4"></div>
+                <!-- TAB 2: FOCUSED LIVE MATCH VIEW (HIDES ALL OTHER MATCHES) -->
+                <div id="sc-live-match-panel" class="hidden space-y-5">
+                    <div id="sc-active-match-board" class="space-y-4"></div>
+                    <div id="sc-admin-scoring-desk" class="hidden space-y-4"></div>
+                    <div id="sc-playing-xi-panel" class="space-y-4"></div>
+                    <div id="sc-full-scorecard-tables" class="space-y-4"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -759,6 +778,7 @@
         let scorecardsMap = {};
         let selectedMatchId = 'D1M1';
         let selectedScorecardDay = 'ALL';
+        let scorecardViewMode = 'SCHEDULE'; // 'SCHEDULE' | 'LIVE'
         let activeInningsTab = 1;
         let isScorecardAdmin = false;
         let scorecardPollTimer = null;
@@ -905,7 +925,25 @@
             document.getElementById('ui-dialog-title').textContent = title || 'Notice';
             document.getElementById('ui-dialog-msg').textContent = msg;
             document.getElementById('ui-dialog-cancel').classList.add('hidden');
+            document.getElementById('ui-dialog-ok').textContent = 'OK';
             document.getElementById('ui-dialog-ok').onclick = () => modal.classList.add('hidden');
+            modal.classList.remove('hidden');
+        }
+
+        function showConfirm(msg, title, onConfirm) {
+            const modal = document.getElementById('ui-dialog-modal');
+            if (!modal) return;
+            const cancelBtn = document.getElementById('ui-dialog-cancel');
+            const okBtn = document.getElementById('ui-dialog-ok');
+            document.getElementById('ui-dialog-title').textContent = title || 'Confirm Action';
+            document.getElementById('ui-dialog-msg').textContent = msg;
+            cancelBtn.classList.remove('hidden');
+            okBtn.textContent = 'Yes, Reset';
+            cancelBtn.onclick = () => modal.classList.add('hidden');
+            okBtn.onclick = () => {
+                modal.classList.add('hidden');
+                if (typeof onConfirm === 'function') onConfirm();
+            };
             modal.classList.remove('hidden');
         }
 
@@ -1910,9 +1948,44 @@
             document.getElementById('sc-admin-logout-btn')?.classList.toggle('hidden', !isScorecardAdmin);
         }
 
+        function updateScorecardViewTabsUI() {
+            const isLive = scorecardViewMode === 'LIVE';
+            const m = getMatchObj(selectedMatchId);
+            const liveTab = document.getElementById('sc-view-tab-LIVE');
+            const schedTab = document.getElementById('sc-view-tab-SCHEDULE');
+            const backBtn = document.getElementById('sc-back-to-schedule-btn');
+            const liveLabel = document.getElementById('sc-live-tab-label');
+
+            if (liveLabel) liveLabel.textContent = 'Live Match • ' + (m.label || m.id);
+            if (liveTab) {
+                liveTab.className = 'px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 ' +
+                    (isLive ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white');
+            }
+            if (schedTab) {
+                schedTab.className = 'px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 ' +
+                    (!isLive ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white');
+            }
+            if (backBtn) backBtn.classList.toggle('hidden', !isLive);
+            document.getElementById('sc-schedule-panel')?.classList.toggle('hidden', isLive);
+            document.getElementById('sc-live-match-panel')?.classList.toggle('hidden', !isLive);
+        }
+
+        window.setScorecardViewMode = function (mode) {
+            scorecardViewMode = mode === 'LIVE' ? 'LIVE' : 'SCHEDULE';
+            updateScorecardViewTabsUI();
+            const body = document.getElementById('sc-modal-scroll-body');
+            if (body) body.scrollTop = 0;
+        };
+
         window.openScorecardCenter = function (matchId) {
-            if (matchId) selectedMatchId = matchId;
+            if (matchId) {
+                selectedMatchId = matchId;
+                scorecardViewMode = 'LIVE';
+            } else {
+                scorecardViewMode = 'SCHEDULE';
+            }
             updateScorecardAdminUI();
+            updateScorecardViewTabsUI();
             document.getElementById('scorecard-center-modal')?.classList.remove('hidden');
             renderScorecardCenter();
             syncScorecardsNow();
@@ -1978,7 +2051,11 @@
             selectedMatchId = matchId;
             const m = getMatchObj(matchId);
             activeInningsTab = m.currentInnings === 2 ? 2 : 1;
+            scorecardViewMode = 'LIVE';
+            updateScorecardViewTabsUI();
             renderScorecardCenter();
+            const body = document.getElementById('sc-modal-scroll-body');
+            if (body) body.scrollTop = 0;
         };
 
         window.scSetScorecardInningsTab = function (innNum) {
@@ -2275,7 +2352,32 @@
             await saveMatchToDatabase(m);
         };
 
+        window.scResetMatch = function () {
+            if (!isScorecardAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            showConfirm(
+                'Reset ' + m.label + ' (' + m.teamA + ' vs ' + m.teamB + ') back to 0/0 (UPCOMING)?\n\nThis will clear runs, wickets, overs, toss, and ball history while keeping your linked teams and Playing XI.',
+                'Reset Match?',
+                async () => {
+                    m.status = 'UPCOMING';
+                    m.maxOvers = 6;
+                    m.currentInnings = 1;
+                    m.tossWinner = '';
+                    m.tossDecision = '';
+                    m.tossNote = '';
+                    m.resultNote = '';
+                    m.mom = '';
+                    m.innings1 = createEmptyInnings(m.teamA, m.teamB);
+                    m.innings2 = createEmptyInnings(m.teamB, m.teamA);
+                    activeInningsTab = 1;
+                    await saveMatchToDatabase(m);
+                    showNotice(m.label + ' has been reset to 0/0 (UPCOMING).', 'Match Reset');
+                }
+            );
+        };
+
         function renderScorecardCenter() {
+            updateScorecardViewTabsUI();
             const strip = document.getElementById('sc-matches-strip');
             if (strip) {
                 const filtered = selectedScorecardDay === 'ALL'
@@ -2383,9 +2485,10 @@
                         '<div class="bg-premium-900 border-2 border-spl-gold rounded-2xl p-4 space-y-3">' +
                             '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
                                 '<span class="font-oswald font-bold uppercase text-spl-gold text-base"><i class="fa-solid fa-bolt mr-1"></i> Admin Live Scoring Controls (6-Over • 2-Ov Used: ' + twoOverUsed + '/2)</span>' +
-                                '<div class="flex gap-1.5">' +
+                                '<div class="flex flex-wrap items-center gap-1.5">' +
                                     '<button type="button" onclick="scSwitchInnings(1)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 1 ? 'bg-emerald-600 text-white' : 'bg-premium-800 text-gray-300') + '">1st Inn</button>' +
                                     '<button type="button" onclick="scSwitchInnings(2)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 2 ? 'bg-emerald-600 text-white' : 'bg-premium-800 text-gray-300') + '">2nd Inn</button>' +
+                                    '<button type="button" onclick="scResetMatch()" class="px-3 py-1 rounded-lg bg-red-900/90 hover:bg-spl-red text-red-100 border border-red-500/70 font-oswald font-bold text-xs uppercase cursor-pointer"><i class="fa-solid fa-trash-can-arrow-up mr-1"></i> Reset Match</button>' +
                                 '</div>' +
                             '</div>' +
                             tossWidget +
