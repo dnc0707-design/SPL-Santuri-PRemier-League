@@ -158,6 +158,9 @@
                     <button type="button" id="sc-view-tab-SCHEDULE" onclick="setScorecardViewMode('SCHEDULE')" class="px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 bg-spl-gold text-premium-950 shadow">
                         <i class="fa-solid fa-calendar-days"></i> <span>Match Schedule (13)</span>
                     </button>
+                    <button type="button" id="sc-view-tab-AWARDS" onclick="setScorecardViewMode('AWARDS')" class="px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 bg-premium-800 text-gray-300 hover:text-white">
+                        <i class="fa-solid fa-trophy text-spl-gold"></i> <span>Stats &amp; Prize Ceremony</span>
+                    </button>
                 </div>
                 <button type="button" id="sc-back-to-schedule-btn" onclick="setScorecardViewMode('SCHEDULE')" class="hidden bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 font-oswald font-bold uppercase text-xs px-3.5 py-2 rounded-xl transition cursor-pointer">
                     <i class="fa-solid fa-arrow-left mr-1"></i> All Matches Schedule
@@ -191,6 +194,13 @@
 
                 <!-- Full Batting & Bowling Scorecard Tables -->
                 <section id="sc-full-scorecard-tables"></section>
+            </div>
+
+            <!-- TAB 3: TOURNAMENT PLAYER HIGHLIGHTS & ADMIN PRIZE DECIDER -->
+            <div id="sc-awards-panel" class="hidden space-y-6">
+                <section id="sc-tournament-highlights-box"></section>
+                <section id="sc-motm-gallery-box"></section>
+                <section id="sc-prize-ceremony-box"></section>
             </div>
         </div>
     </main>
@@ -327,6 +337,27 @@
         </div>
     </div>
 
+    <!-- MAN OF THE MATCH PICKER BOTTOM SHEET (ADMIN ONLY) -->
+    <div id="ch-motm-sheet" class="hidden fixed inset-0 z-[276] bg-premium-950/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeChMotmSheet()">
+        <div class="bg-premium-900 border-t-2 sm:border-2 border-spl-gold rounded-t-3xl sm:rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+            <div class="px-4 py-3 bg-premium-950 border-b border-spl-gold/50 flex items-center justify-between gap-2">
+                <div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-spl-gold">Post-Match Official Award</p>
+                    <h4 class="font-oswald text-2xl font-bold uppercase text-white"><i class="fa-solid fa-award text-spl-gold mr-1.5"></i> Choose Man of the Match</h4>
+                </div>
+                <button type="button" onclick="closeChMotmSheet()" class="bg-spl-red text-white px-3 py-1.5 rounded-lg text-xs font-bold uppercase cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-3 bg-premium-950/75 border-b border-premium-800 space-y-2">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="ch-motm-custom-name" type="text" placeholder="Or type player name manually..." class="flex-grow bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                    <input id="ch-motm-custom-note" type="text" placeholder="Optional highlight note (e.g. Match-winning 45*)" class="flex-grow bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-spl-gold">
+                    <button type="button" onclick="saveCustomMotm()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs px-4 py-2 rounded-xl cursor-pointer flex-shrink-0">Save MOTM</button>
+                </div>
+            </div>
+            <div id="ch-motm-candidates" class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto flex-grow"></div>
+        </div>
+    </div>
+
     <!-- ====================================================================== -->
     <!-- ADMIN LOGIN MODAL                                                      -->
     <!-- ====================================================================== -->
@@ -418,9 +449,31 @@
         let approvedPlayers = [];
         let liveState = { soldPlayers: {} };
         let scorecardsMap = {};
+        let tournamentAwards = {
+            championTeam: '',
+            runnerUpTeam: '',
+            tournamentMvp: '',
+            tournamentMvpNote: '',
+            manOfTheSeries: '',
+            manOfTheSeriesNote: '',
+            bestBatsman: '',
+            bestBatsmanNote: '',
+            bestBowler: '',
+            bestBowlerNote: '',
+            bestFielder: '',
+            bestFielderNote: '',
+            emergingU19: '',
+            emergingU19Note: '',
+            superStriker: '',
+            superStrikerNote: '',
+            specialAward: '',
+            specialAwardTitle: 'Best Catch / Jury Award',
+            ceremonyPublished: false,
+            updatedAt: 0
+        };
         let selectedMatchId = 'D1M1';
         let selectedDayFilter = 'ALL';
-        let scorecardViewMode = 'SCHEDULE'; // 'SCHEDULE' | 'LIVE'
+        let scorecardViewMode = 'SCHEDULE'; // 'SCHEDULE' | 'LIVE' | 'AWARDS'
         let activeInningsTab = 1;
         let activeSheetRole = null;
         let activeExtraType = 'WD';
@@ -502,13 +555,145 @@
             return pl.photo || playerPhotoCache.get(String(pl.id)) || '';
         }
 
-        async function fetchWithTimeout(url, ms, opts) {
-            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const timer = controller ? setTimeout(() => controller.abort(), ms || 8000) : null;
+        function findPlayerMetaByName(playerName) {
+            const clean = normCleanName(playerName);
+            if (!clean) return { name: '', photo: '', teamName: '', srNo: '', u19: false };
+            const pl = (approvedPlayers || []).find(p => normCleanName(p.name) === clean) ||
+                (approvedPlayers || []).find(p => normCleanName(p.name).includes(clean) || clean.includes(normCleanName(p.name)));
+            let teamName = '';
+            let srNo = (pl && pl.srNo) || '';
+            const soldEntries = Object.entries(liveState.soldPlayers || {});
+            const soldMatch = soldEntries.find(([pid, info]) => {
+                if (!info) return false;
+                if (pl && String(pid) === String(pl.id)) return true;
+                return normCleanName(info.playerName) === clean;
+            });
+            if (soldMatch) {
+                const info = soldMatch[1];
+                const tObj = getOfficialTeamsList().find(t => normalizeTeamKey(t.id) === normalizeTeamKey(info.teamId));
+                teamName = (tObj && tObj.name) || info.teamName || info.teamId || '';
+                srNo = info.srNo || srNo;
+            }
+            return {
+                name: (pl && pl.name) || playerName,
+                photo: resolvePlayerPhoto(pl),
+                teamName,
+                srNo,
+                u19: isU19Player(pl)
+            };
+        }
+
+        function getPlayerMatchPerformance(m, playerName) {
+            const clean = normCleanName(playerName);
+            let bat = null;
+            let bowl = null;
+            let teamName = '';
+            [m.innings1, m.innings2].forEach(inn => {
+                if (!inn) return;
+                Object.entries(inn.batters || {}).forEach(([n, st]) => {
+                    if (normCleanName(n) === clean) {
+                        bat = st;
+                        if (!teamName) teamName = inn.battingTeam || '';
+                    }
+                });
+                Object.entries(inn.bowlers || {}).forEach(([n, st]) => {
+                    if (normCleanName(n) === clean) {
+                        bowl = st;
+                        if (!teamName) teamName = inn.bowlingTeam || '';
+                    }
+                });
+            });
+            const parts = [];
+            if (bat && ((bat.runs || 0) > 0 || (bat.balls || 0) > 0)) {
+                parts.push((bat.runs || 0) + (bat.out ? '' : '*') + ' (' + (bat.balls || 0) + 'b, ' + (bat.fours || 0) + 'x4, ' + (bat.sixes || 0) + 'x6)');
+            }
+            if (bowl && (bowl.balls || 0) > 0) {
+                parts.push((bowl.wickets || 0) + '/' + (bowl.runs || 0) + ' (' + formatOvers(bowl.balls) + ' ov)');
+            }
+            return {
+                bat,
+                bowl,
+                teamName,
+                summary: parts.join('  •  ') || 'Match-Winning Performance'
+            };
+        }
+
+        function computeTournamentStats() {
+            const batters = {};
+            const bowlers = {};
+            let highestScore = null;
+            let bestBowling = null;
+
+            DEFAULT_MATCHES.forEach(def => {
+                const m = getMatchObj(def.id);
+                [m.innings1, m.innings2].forEach(inn => {
+                    if (!inn) return;
+                    Object.entries(inn.batters || {}).forEach(([name, st]) => {
+                        const runs = Number(st.runs) || 0;
+                        const balls = Number(st.balls) || 0;
+                        const fours = Number(st.fours) || 0;
+                        const sixes = Number(st.sixes) || 0;
+                        if (runs === 0 && balls === 0) return;
+                        if (!batters[name]) batters[name] = { name, team: inn.battingTeam || '', runs: 0, balls: 0, fours: 0, sixes: 0, innings: 0, best: 0, bestNotOut: false };
+                        batters[name].runs += runs;
+                        batters[name].balls += balls;
+                        batters[name].fours += fours;
+                        batters[name].sixes += sixes;
+                        batters[name].innings += 1;
+                        if (runs > batters[name].best) {
+                            batters[name].best = runs;
+                            batters[name].bestNotOut = !st.out;
+                        }
+                        if (!highestScore || runs > highestScore.runs || (runs === highestScore.runs && balls < highestScore.balls)) {
+                            highestScore = { name, team: inn.battingTeam || '', runs, balls, notOut: !st.out, matchLabel: m.label };
+                        }
+                    });
+
+                    Object.entries(inn.bowlers || {}).forEach(([name, st]) => {
+                        const balls = Number(st.balls) || 0;
+                        const runs = Number(st.runs) || 0;
+                        const wickets = Number(st.wickets) || 0;
+                        if (balls === 0 && wickets === 0) return;
+                        if (!bowlers[name]) bowlers[name] = { name, team: inn.bowlingTeam || '', balls: 0, runs: 0, wickets: 0, innings: 0 };
+                        bowlers[name].balls += balls;
+                        bowlers[name].runs += runs;
+                        bowlers[name].wickets += wickets;
+                        bowlers[name].innings += 1;
+                        if (!bestBowling || wickets > bestBowling.wickets || (wickets === bestBowling.wickets && runs < bestBowling.runs)) {
+                            bestBowling = { name, team: inn.bowlingTeam || '', wickets, runs, balls, matchLabel: m.label };
+                        }
+                    });
+                });
+            });
+
+            const topBatters = Object.values(batters).sort((a, b) => b.runs - a.runs || a.balls - b.balls);
+            const topBowlers = Object.values(bowlers).sort((a, b) => b.wickets - a.wickets || a.runs - b.runs);
+            const topSixes = Object.values(batters).filter(b => b.sixes > 0).sort((a, b) => b.sixes - a.sixes || b.runs - a.runs);
+
+            const mvpMap = {};
+            topBatters.forEach(b => {
+                mvpMap[b.name] = { name: b.name, team: b.team, runs: b.runs, wickets: 0, sixes: b.sixes, points: b.runs + b.fours * 1 + b.sixes * 2 };
+            });
+            topBowlers.forEach(bw => {
+                if (!mvpMap[bw.name]) mvpMap[bw.name] = { name: bw.name, team: bw.team, runs: 0, wickets: 0, sixes: 0, points: 0 };
+                mvpMap[bw.name].wickets = bw.wickets;
+                mvpMap[bw.name].points += bw.wickets * 25;
+            });
+            const topMvp = Object.values(mvpMap).sort((a, b) => b.points - a.points);
+
+            return { topBatters, topBowlers, topSixes, highestScore, bestBowling, topMvp };
+        }
+
+        async function fetchWithTimeout(url, ms, options) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms || 8000);
             try {
-                return await fetch(url, Object.assign({ cache: 'no-store' }, opts || {}, controller ? { signal: controller.signal } : {}));
-            } finally {
-                if (timer) clearTimeout(timer);
+                const res = await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
+                clearTimeout(timer);
+                return res;
+            } catch (err) {
+                clearTimeout(timer);
+                return null;
             }
         }
 
@@ -532,7 +717,10 @@
         function encodeRestVal(val) {
             if (val === null || val === undefined) return { nullValue: null };
             if (typeof val === 'boolean') return { booleanValue: val };
-            if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+            if (typeof val === 'number') {
+                if (!Number.isFinite(val)) return { integerValue: '0' };
+                return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+            }
             if (Array.isArray(val)) return { arrayValue: { values: val.map(encodeRestVal) } };
             if (typeof val === 'object') {
                 const fields = {};
@@ -722,7 +910,7 @@
             return {
                 id: def.id, day: def.day, date: def.date, group: def.group, label: def.label,
                 teamA: def.teamA, teamB: def.teamB, teamAId: '', teamBId: '',
-                maxOvers: 6, status: 'UPCOMING', tossWinner: '', tossDecision: '', tossNote: '', resultNote: '', mom: '',
+                maxOvers: 6, status: 'UPCOMING', tossWinner: '', tossDecision: '', tossNote: '', resultNote: '', mom: '', momNote: '',
                 currentInnings: 1,
                 playingXIA: [], playingXIB: [], outsidePlayersA: [], outsidePlayersB: [],
                 innings1: createEmptyInnings(def.teamA, def.teamB),
@@ -858,9 +1046,12 @@
         // --- FILTERS & NAVIGATION ---
         function updateViewTabsUI() {
             const isLive = scorecardViewMode === 'LIVE';
+            const isAwards = scorecardViewMode === 'AWARDS';
+            const isSched = !isLive && !isAwards;
             const m = getMatchObj(selectedMatchId);
             const liveTab = document.getElementById('sc-view-tab-LIVE');
             const schedTab = document.getElementById('sc-view-tab-SCHEDULE');
+            const awardsTab = document.getElementById('sc-view-tab-AWARDS');
             const backBtn = document.getElementById('sc-back-to-schedule-btn');
             const liveLabel = document.getElementById('sc-live-tab-label');
 
@@ -871,16 +1062,22 @@
             }
             if (schedTab) {
                 schedTab.className = 'px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 ' +
-                    (!isLive ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white');
+                    (isSched ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white');
             }
-            if (backBtn) backBtn.classList.toggle('hidden', !isLive);
-            document.getElementById('sc-schedule-panel')?.classList.toggle('hidden', isLive);
+            if (awardsTab) {
+                awardsTab.className = 'px-4 py-2 rounded-xl font-oswald font-extrabold uppercase text-xs sm:text-sm tracking-wider transition cursor-pointer flex items-center gap-1.5 ' +
+                    (isAwards ? 'bg-spl-gold text-premium-950 shadow' : 'bg-premium-800 text-gray-300 hover:text-white');
+            }
+            if (backBtn) backBtn.classList.toggle('hidden', isSched);
+            document.getElementById('sc-schedule-panel')?.classList.toggle('hidden', !isSched);
             document.getElementById('sc-live-match-panel')?.classList.toggle('hidden', !isLive);
+            document.getElementById('sc-awards-panel')?.classList.toggle('hidden', !isAwards);
         }
 
         window.setScorecardViewMode = function (mode) {
-            scorecardViewMode = mode === 'LIVE' ? 'LIVE' : 'SCHEDULE';
+            scorecardViewMode = (mode === 'LIVE' || mode === 'AWARDS') ? mode : 'SCHEDULE';
             updateViewTabsUI();
+            if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
@@ -1005,12 +1202,52 @@
         window.scSaveMatchSetup = async function () {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
+            const newTeamA = (document.getElementById('setup-team-a')?.value || '').trim();
+            const newTeamB = (document.getElementById('setup-team-b')?.value || '').trim();
+            if (newTeamA && newTeamA !== m.teamA) {
+                const oldA = m.teamA;
+                m.teamA = newTeamA;
+                if (m.innings1.battingTeam === oldA) m.innings1.battingTeam = newTeamA;
+                if (m.innings1.bowlingTeam === oldA) m.innings1.bowlingTeam = newTeamA;
+                if (m.innings2.battingTeam === oldA) m.innings2.battingTeam = newTeamA;
+                if (m.innings2.bowlingTeam === oldA) m.innings2.bowlingTeam = newTeamA;
+            }
+            if (newTeamB && newTeamB !== m.teamB) {
+                const oldB = m.teamB;
+                m.teamB = newTeamB;
+                if (m.innings1.battingTeam === oldB) m.innings1.battingTeam = newTeamB;
+                if (m.innings1.bowlingTeam === oldB) m.innings1.bowlingTeam = newTeamB;
+                if (m.innings2.battingTeam === oldB) m.innings2.battingTeam = newTeamB;
+                if (m.innings2.bowlingTeam === oldB) m.innings2.bowlingTeam = newTeamB;
+            }
             m.maxOvers = Math.max(1, Math.min(20, parseInt(document.getElementById('setup-max-overs')?.value, 10) || 6));
             m.status = document.getElementById('setup-status')?.value || m.status;
             m.resultNote = (document.getElementById('setup-result')?.value || '').trim();
             m.mom = (document.getElementById('setup-mom')?.value || '').trim();
             await saveMatchToDatabase(m);
             showNotice('Match setup saved successfully!', 'Setup Updated');
+        };
+
+        window.scCompleteMatchNow = async function () {
+            if (!isAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            const r1 = Number(m.innings1.runs) || 0;
+            const r2 = Number(m.innings2.runs) || 0;
+            const w2 = Number(m.innings2.wickets) || 0;
+            if (!m.resultNote) {
+                if (r2 > r1) {
+                    const wktsLeft = Math.max(1, 10 - w2);
+                    m.resultNote = m.innings2.battingTeam + ' won by ' + wktsLeft + ' wicket' + (wktsLeft === 1 ? '' : 's');
+                } else if (r1 > r2) {
+                    const runDiff = r1 - r2;
+                    m.resultNote = m.innings1.battingTeam + ' won by ' + runDiff + ' run' + (runDiff === 1 ? '' : 's');
+                } else {
+                    m.resultNote = 'Match Tied';
+                }
+            }
+            m.status = 'COMPLETED';
+            await saveMatchToDatabase(m);
+            openChMotmSheet();
         };
 
         window.scStartMatch = async function () {
@@ -1130,50 +1367,477 @@
             showNotice(m.tossNote + '\n\n1st Innings Batting: ' + m.innings1.battingTeam + '\n1st Innings Bowling: ' + m.innings1.bowlingTeam, 'Toss Saved');
         };
 
-        // --- CRICHEROES PLAYER PICKER SHEET ---
+        // --- MAN OF THE MATCH PICKER & INSTA/FB POSTER GENERATOR ---
+        window.openChMotmSheet = function () {
+            if (!isAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            const rosterA = getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId);
+            const rosterB = getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId);
+            const namesSet = new Set();
+            const candidates = [];
+
+            const addCand = (name, teamName, photo, srNo) => {
+                const clean = String(name || '').trim();
+                if (!clean) return;
+                const key = clean.toLowerCase();
+                if (namesSet.has(key)) return;
+                namesSet.add(key);
+                const perf = getPlayerMatchPerformance(m, clean);
+                const meta = findPlayerMetaByName(clean);
+                const scoreRank = (perf.bat ? (Number(perf.bat.runs) || 0) : 0) + (perf.bowl ? (Number(perf.bowl.wickets) || 0) * 25 : 0);
+                candidates.push({
+                    name: clean,
+                    teamName: perf.teamName || teamName || meta.teamName || '',
+                    photo: photo || meta.photo || '',
+                    srNo: srNo || meta.srNo || '',
+                    summary: perf.summary,
+                    scoreRank
+                });
+            };
+
+            [m.innings1, m.innings2].forEach(inn => {
+                Object.keys(inn.batters || {}).forEach(n => addCand(n, inn.battingTeam, '', ''));
+                Object.keys(inn.bowlers || {}).forEach(n => addCand(n, inn.bowlingTeam, '', ''));
+            });
+            rosterA.forEach(p => addCand(p.name, m.teamA, p.photo, p.srNo));
+            rosterB.forEach(p => addCand(p.name, m.teamB, p.photo, p.srNo));
+            candidates.sort((a, b) => b.scoreRank - a.scoreRank);
+
+            const nameInp = document.getElementById('ch-motm-custom-name');
+            const noteInp = document.getElementById('ch-motm-custom-note');
+            if (nameInp) nameInp.value = m.mom || '';
+            if (noteInp) noteInp.value = m.momNote || '';
+
+            const listEl = document.getElementById('ch-motm-candidates');
+            if (listEl) {
+                listEl.innerHTML = candidates.map(c => {
+                    const photo = c.photo || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
+                    const isPicked = normCleanName(m.mom) === normCleanName(c.name);
+                    const safeName = c.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    return '<button type="button" onclick="pickMatchMotm(\'' + safeName + '\')" class="flex items-center gap-2.5 p-2.5 rounded-xl border-2 text-left transition cursor-pointer ' +
+                        (isPicked ? 'bg-amber-950/60 border-spl-gold shadow-lg' : 'bg-premium-950 border-premium-700 hover:border-spl-gold') + '">' +
+                        '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-12 h-12 rounded-xl object-cover object-top border border-spl-gold/70 flex-shrink-0">' +
+                        '<div class="min-w-0 flex-grow">' +
+                            '<p class="text-xs font-extrabold text-white truncate">' + escapeHtml(c.name) + (isPicked ? ' <span class="bg-spl-gold text-premium-950 text-[8px] px-1.5 py-0.5 rounded uppercase ml-1">MOTM</span>' : '') + '</p>' +
+                            '<p class="text-[10px] text-blue-300 truncate">' + escapeHtml(c.teamName || 'SPL-6') + '</p>' +
+                            '<p class="text-[10px] font-bold text-spl-gold truncate mt-0.5">' + escapeHtml(c.summary) + '</p>' +
+                        '</div>' +
+                    '</button>';
+                }).join('') || '<p class="col-span-full text-center text-xs text-gray-400 py-4">Type any player name above to set Man of the Match.</p>';
+            }
+
+            document.getElementById('ch-motm-sheet')?.classList.remove('hidden');
+        };
+
+        window.closeChMotmSheet = function () {
+            document.getElementById('ch-motm-sheet')?.classList.add('hidden');
+        };
+
+        window.pickMatchMotm = async function (playerName) {
+            if (!isAdmin || !playerName) return;
+            const m = getMatchObj(selectedMatchId);
+            const customNote = (document.getElementById('ch-motm-custom-note')?.value || '').trim();
+            m.mom = playerName;
+            m.momNote = customNote;
+            closeChMotmSheet();
+            await saveMatchToDatabase(m);
+            showNotice(playerName + ' has been crowned Man of the Match for ' + m.label + '!\nYou can now download the Insta/FB Poster directly from the match board.', 'Man of the Match Saved');
+        };
+
+        window.saveCustomMotm = async function () {
+            const name = (document.getElementById('ch-motm-custom-name')?.value || '').trim();
+            if (!name) {
+                showNotice('Please enter or tap a player name.', 'Select Player');
+                return;
+            }
+            await pickMatchMotm(name);
+        };
+
+        function loadCanvasImage(src) {
+            return new Promise(resolve => {
+                if (!src) { resolve(null); return; }
+                const img = new Image();
+                if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+        }
+
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        window.downloadPlayerAwardPoster = async function (opts) {
+            const cfg = opts || {};
+            const W = 1080, H = 1350;
+            const canvas = document.createElement('canvas');
+            canvas.width = W; canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            // Rich Stadium Spotlight Background
+            const bg = ctx.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#0F2247');
+            bg.addColorStop(0.55, '#091326');
+            bg.addColorStop(1, '#040811');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // Radial gold spotlight behind player
+            const rad = ctx.createRadialGradient(W / 2, 520, 40, W / 2, 520, 440);
+            rad.addColorStop(0, 'rgba(244, 176, 54, 0.38)');
+            rad.addColorStop(1, 'rgba(244, 176, 54, 0)');
+            ctx.fillStyle = rad;
+            ctx.fillRect(0, 120, W, 800);
+
+            // Outer & inner golden borders
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 12;
+            ctx.strokeRect(24, 24, W - 48, H - 48);
+            ctx.strokeStyle = 'rgba(244,176,54,0.45)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(42, 42, W - 84, H - 84);
+
+            // Header Branding
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 28px Oswald, Arial, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE — SEASON 6', W / 2, 102);
+
+            // Award Ribbon
+            drawRoundedRect(ctx, 180, 130, W - 360, 74, 37);
+            const ribGrad = ctx.createLinearGradient(180, 130, W - 180, 204);
+            ribGrad.addColorStop(0, '#E12D39');
+            ribGrad.addColorStop(0.5, '#F4B036');
+            ribGrad.addColorStop(1, '#E12D39');
+            ctx.fillStyle = ribGrad;
+            ctx.fill();
+            ctx.fillStyle = '#050A14';
+            ctx.font = 'bold 42px Oswald, Arial, sans-serif';
+            ctx.fillText(String(cfg.badgeTitle || 'MAN OF THE MATCH').toUpperCase(), W / 2, 182);
+
+            if (cfg.matchHeader) {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = 'bold 24px Montserrat, Arial, sans-serif';
+                ctx.fillText(String(cfg.matchHeader).toUpperCase(), W / 2, 248);
+            }
+
+            // Player Portrait Circle
+            const cx = W / 2, cy = 475, radius = 190;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+            ctx.fillStyle = '#F4B036';
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#16294D';
+            ctx.fill();
+            ctx.clip();
+
+            const pImg = await loadCanvasImage(cfg.photo);
+            if (pImg) {
+                const scale = Math.max((radius * 2) / pImg.width, (radius * 2) / pImg.height);
+                const dw = pImg.width * scale;
+                const dh = pImg.height * scale;
+                ctx.drawImage(pImg, cx - dw / 2, cy - radius, dw, dh);
+            } else {
+                ctx.fillStyle = '#F4B036';
+                ctx.font = 'bold 90px Oswald, Arial, sans-serif';
+                ctx.fillText('SPL-6', cx, cy + 32);
+            }
+            ctx.restore();
+
+            // Player Name & Team
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 62px Oswald, Arial, sans-serif';
+            ctx.fillText(String(cfg.playerName || 'PLAYER').toUpperCase(), W / 2, 755);
+
+            ctx.fillStyle = '#93c5fd';
+            ctx.font = 'bold 30px Montserrat, Arial, sans-serif';
+            ctx.fillText(String(cfg.teamName || 'SPL SEASON 6').toUpperCase(), W / 2, 805);
+
+            // Score / Performance Stat Box
+            drawRoundedRect(ctx, 90, 845, W - 180, 175, 26);
+            ctx.fillStyle = 'rgba(22, 41, 77, 0.92)';
+            ctx.fill();
+            ctx.strokeStyle = '#F4B036';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 24px Oswald, Arial, sans-serif';
+            ctx.fillText(String(cfg.statLabel || 'MATCH PERFORMANCE').toUpperCase(), W / 2, 895);
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 42px Oswald, Arial, sans-serif';
+            ctx.fillText(String(cfg.statPrimary || 'STAR PERFORMER'), W / 2, 955);
+
+            if (cfg.statSecondary) {
+                ctx.fillStyle = '#4ade80';
+                ctx.font = 'bold 24px Montserrat, Arial, sans-serif';
+                ctx.fillText(String(cfg.statSecondary), W / 2, 998);
+            }
+
+            // Result / Footer Info
+            if (cfg.resultLine) {
+                ctx.fillStyle = '#fde68a';
+                ctx.font = 'bold 26px Montserrat, Arial, sans-serif';
+                ctx.fillText(String(cfg.resultLine), W / 2, 1085);
+            }
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 22px Montserrat, Arial, sans-serif';
+            ctx.fillText('18, 19 & 20 DECEMBER 2026  •  RANGADANGA HIGH SCHOOL GROUND', W / 2, 1185);
+
+            ctx.fillStyle = '#F4B036';
+            ctx.font = 'bold 30px Oswald, Arial, sans-serif';
+            ctx.fillText('ORGANISED BY LALGARH VILLAGE CLUB  •  #SPL6', W / 2, 1245);
+
+            try {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                const safeFile = String(cfg.filename || 'SPL6_Award_Poster').replace(/[^a-z0-9_-]+/gi, '_');
+                a.download = safeFile + '.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch (err) {
+                showNotice('Could not download poster in this browser preview.', 'Export Error');
+            }
+        };
+
+        window.downloadMatchMotmPoster = function (matchId) {
+            const m = getMatchObj(matchId || selectedMatchId);
+            if (!m.mom) {
+                showNotice('Please select a Man of the Match first.', 'No MOTM Selected');
+                return;
+            }
+            const meta = findPlayerMetaByName(m.mom);
+            const perf = getPlayerMatchPerformance(m, m.mom);
+            downloadPlayerAwardPoster({
+                badgeTitle: 'MAN OF THE MATCH',
+                matchHeader: m.label + ' • ' + m.teamA + ' vs ' + m.teamB,
+                playerName: m.mom,
+                teamName: perf.teamName || meta.teamName || 'SPL Season 6',
+                photo: meta.photo,
+                statLabel: 'MATCH PERFORMANCE',
+                statPrimary: perf.summary,
+                statSecondary: m.momNote || (m.innings1.battingTeam + ' ' + m.innings1.runs + '/' + m.innings1.wickets + ' vs ' + m.innings2.battingTeam + ' ' + m.innings2.runs + '/' + m.innings2.wickets),
+                resultLine: m.resultNote || (m.group + ' • ' + m.date),
+                filename: 'SPL6_MOTM_' + m.id + '_' + m.mom
+            });
+        };
+
+        window.downloadCeremonyAwardsPoster = async function () {
+            const W = 1080, H = 1350;
+            const canvas = document.createElement('canvas');
+            canvas.width = W; canvas.height = H;
+            const ctx = canvas.getContext('2d');
+
+            const bg = ctx.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#102349'); bg.addColorStop(1, '#040811');
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#F4B036'; ctx.lineWidth = 12; ctx.strokeRect(22, 22, W - 44, H - 44);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#F4B036'; ctx.font = 'bold 28px Oswald, Arial, sans-serif';
+            ctx.fillText('SANTURI PREMIER LEAGUE — SEASON 6', W / 2, 88);
+            ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 58px Oswald, Arial, sans-serif';
+            ctx.fillText('OFFICIAL PRIZE CEREMONY', W / 2, 155);
+            ctx.fillStyle = '#93c5fd'; ctx.font = 'bold 22px Montserrat, Arial, sans-serif';
+            ctx.fillText('FINAL AWARD WINNERS • LALGARH VILLAGE CLUB', W / 2, 198);
+
+            const rows = [
+                ['🏆 CHAMPIONS', tournamentAwards.championTeam || 'TBD'],
+                ['🥈 RUNNERS-UP', tournamentAwards.runnerUpTeam || 'TBD'],
+                ['⭐ TOURNAMENT MVP', (tournamentAwards.tournamentMvp || 'TBD') + (tournamentAwards.tournamentMvpNote ? ' (' + tournamentAwards.tournamentMvpNote + ')' : '')],
+                ['👑 MAN OF THE SERIES', (tournamentAwards.manOfTheSeries || 'TBD') + (tournamentAwards.manOfTheSeriesNote ? ' (' + tournamentAwards.manOfTheSeriesNote + ')' : '')],
+                ['🏏 BEST BATSMAN (ORANGE CAP)', (tournamentAwards.bestBatsman || 'TBD') + (tournamentAwards.bestBatsmanNote ? ' (' + tournamentAwards.bestBatsmanNote + ')' : '')],
+                ['⚾ BEST BOWLER (PURPLE CAP)', (tournamentAwards.bestBowler || 'TBD') + (tournamentAwards.bestBowlerNote ? ' (' + tournamentAwards.bestBowlerNote + ')' : '')],
+                ['🧤 BEST FIELDER / KEEPER', (tournamentAwards.bestFielder || 'TBD') + (tournamentAwards.bestFielderNote ? ' (' + tournamentAwards.bestFielderNote + ')' : '')],
+                ['🌟 EMERGING U-19 PLAYER', (tournamentAwards.emergingU19 || 'TBD') + (tournamentAwards.emergingU19Note ? ' (' + tournamentAwards.emergingU19Note + ')' : '')],
+                ['💥 SUPER STRIKER / MOST 6s', (tournamentAwards.superStriker || 'TBD') + (tournamentAwards.superStrikerNote ? ' (' + tournamentAwards.superStrikerNote + ')' : '')],
+                ['🎖 ' + (tournamentAwards.specialAwardTitle || 'SPECIAL AWARD').toUpperCase(), tournamentAwards.specialAward || 'TBD']
+            ];
+
+            rows.forEach((r, idx) => {
+                const y = 230 + idx * 100;
+                drawRoundedRect(ctx, 64, y, W - 128, 86, 16);
+                ctx.fillStyle = idx < 3 ? 'rgba(244, 176, 54, 0.2)' : 'rgba(22, 41, 77, 0.88)';
+                ctx.fill();
+                ctx.strokeStyle = idx < 3 ? '#F4B036' : '#244075';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#F4B036';
+                ctx.font = 'bold 20px Oswald, Arial, sans-serif';
+                ctx.fillText(r[0], 92, y + 32);
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 28px Oswald, Arial, sans-serif';
+                ctx.fillText(String(r[1]).toUpperCase(), 92, y + 68);
+            });
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#F4B036'; ctx.font = 'bold 28px Oswald, Arial, sans-serif';
+            ctx.fillText('THREE DAYS. EIGHT TEAMS. ONE CHAMPION! • #SPL6', W / 2, H - 50);
+
+            try {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = 'SPL6_Official_Prize_Ceremony_Awards.png';
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            } catch (err) {
+                showNotice('Could not download ceremony poster in this browser.', 'Export Error');
+            }
+        };
+
+        async function saveTournamentAwardsToDB() {
+            tournamentAwards.updatedAt = Date.now();
+            renderAwardsAndHighlights();
+            try {
+                const fields = {};
+                Object.keys(tournamentAwards).forEach(k => { fields[k] = encodeRestVal(tournamentAwards[k]); });
+                await fetchWithTimeout(DATA_REST + '/tournament_awards/season6', 9000, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fields })
+                });
+            } catch (err) {
+                console.warn('saveTournamentAwardsToDB warning:', err);
+            }
+        }
+
+        window.saveAdminPrizeDecider = async function () {
+            if (!isAdmin) return;
+            tournamentAwards.championTeam = (document.getElementById('aw-champion')?.value || '').trim();
+            tournamentAwards.runnerUpTeam = (document.getElementById('aw-runnerup')?.value || '').trim();
+            tournamentAwards.tournamentMvp = (document.getElementById('aw-mvp')?.value || '').trim();
+            tournamentAwards.tournamentMvpNote = (document.getElementById('aw-mvp-note')?.value || '').trim();
+            tournamentAwards.manOfTheSeries = (document.getElementById('aw-mos')?.value || '').trim();
+            tournamentAwards.manOfTheSeriesNote = (document.getElementById('aw-mos-note')?.value || '').trim();
+            tournamentAwards.bestBatsman = (document.getElementById('aw-bat')?.value || '').trim();
+            tournamentAwards.bestBatsmanNote = (document.getElementById('aw-bat-note')?.value || '').trim();
+            tournamentAwards.bestBowler = (document.getElementById('aw-bowl')?.value || '').trim();
+            tournamentAwards.bestBowlerNote = (document.getElementById('aw-bowl-note')?.value || '').trim();
+            tournamentAwards.bestFielder = (document.getElementById('aw-field')?.value || '').trim();
+            tournamentAwards.bestFielderNote = (document.getElementById('aw-field-note')?.value || '').trim();
+            tournamentAwards.emergingU19 = (document.getElementById('aw-u19')?.value || '').trim();
+            tournamentAwards.emergingU19Note = (document.getElementById('aw-u19-note')?.value || '').trim();
+            tournamentAwards.superStriker = (document.getElementById('aw-striker')?.value || '').trim();
+            tournamentAwards.superStrikerNote = (document.getElementById('aw-striker-note')?.value || '').trim();
+            tournamentAwards.specialAwardTitle = (document.getElementById('aw-special-title')?.value || 'Best Catch / Jury Award').trim();
+            tournamentAwards.specialAward = (document.getElementById('aw-special')?.value || '').trim();
+            tournamentAwards.ceremonyPublished = Boolean(document.getElementById('aw-published')?.checked);
+            await saveTournamentAwardsToDB();
+            showNotice('Final Prize Distribution Ceremony awards saved and synced to the website!', 'Awards Saved');
+        };
+
+        window.autoFillAwardsFromStats = function () {
+            if (!isAdmin) return;
+            const stats = computeTournamentStats();
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+            if (stats.topMvp[0]) {
+                setVal('aw-mos', stats.topMvp[0].name);
+                setVal('aw-mos-note', stats.topMvp[0].runs + ' Runs, ' + stats.topMvp[0].wickets + ' Wkts');
+            }
+            if (stats.topBatters[0]) {
+                setVal('aw-bat', stats.topBatters[0].name);
+                setVal('aw-bat-note', stats.topBatters[0].runs + ' Runs (' + stats.topBatters[0].innings + ' Inn)');
+            }
+            if (stats.topBowlers[0]) {
+                setVal('aw-bowl', stats.topBowlers[0].name);
+                setVal('aw-bowl-note', stats.topBowlers[0].wickets + ' Wkts (' + formatOvers(stats.topBowlers[0].balls) + ' ov)');
+            }
+            if (stats.topSixes[0]) {
+                setVal('aw-striker', stats.topSixes[0].name);
+                setVal('aw-striker-note', stats.topSixes[0].sixes + ' Sixes');
+            }
+            showNotice('Auto-filled top performers from live match scorecards! You can still edit any award manually before saving.', 'Stats Auto-Filled');
+        };
+
+        // --- CRICHEROES PLAYER PICKER BOTTOM SHEET ---
         window.openChPlayerSheet = function (role) {
             if (!isAdmin) return;
             activeSheetRole = role;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const batIsA = normCleanName(inn.battingTeam) === normCleanName(m.teamA);
-
-            const isBowler = role === 'BOWLER';
-            const teamName = isBowler ? inn.bowlingTeam : inn.battingTeam;
-            const roster = (isBowler ? !batIsA : batIsA)
+            const isBowl = role === 'BOWLER';
+            const targetTeamName = isBowl ? inn.bowlingTeam : inn.battingTeam;
+            const isTeamA = normCleanName(targetTeamName) === normCleanName(m.teamA);
+            const roster = isTeamA
                 ? getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId)
                 : getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId);
-            const xi = (isBowler ? !batIsA : batIsA) ? m.playingXIA : m.playingXIB;
-            const candidates = xi.length ? roster.filter(p => xi.includes(p.name)).concat(roster.filter(p => !xi.includes(p.name))) : roster;
+            const xiNames = isTeamA ? (m.playingXIA || []) : (m.playingXIB || []);
 
-            document.getElementById('ch-sheet-sub').textContent = teamName + ' • ' + (isBowler ? 'Bowling Squad' : 'Batting Squad');
-            document.getElementById('ch-sheet-title').textContent = role === 'STRIKER' ? 'Select Striker' : role === 'NONSTRIKER' ? 'Select Non-Striker' : 'Select Bowler';
+            const titleMap = { STRIKER: 'Select Striker Batter', NONSTRIKER: 'Select Non-Striker Batter', BOWLER: 'Select Bowler' };
+            const subEl = document.getElementById('ch-sheet-sub');
+            const titleEl = document.getElementById('ch-sheet-title');
             const customInp = document.getElementById('ch-custom-player-input');
+            if (subEl) subEl.textContent = targetTeamName + (isBowl ? ' • 6-Over Rule: Max 2 Bowlers × 2 Overs' : ' • Playing XI & Squad');
+            if (titleEl) titleEl.textContent = titleMap[role] || 'Select Player';
             if (customInp) customInp.value = '';
+
+            // Prioritize Playing XI players first, then rest of squad
+            const ordered = [];
+            const seen = new Set();
+            xiNames.forEach(n => {
+                const found = roster.find(p => p.name === n) || { name: n, srNo: 'XI', skill: 'Playing XI', photo: '', u19: false };
+                seen.add(found.name.toLowerCase());
+                ordered.push(Object.assign({ inXI: true }, found));
+            });
+            roster.forEach(p => {
+                if (!seen.has(p.name.toLowerCase())) {
+                    seen.add(p.name.toLowerCase());
+                    ordered.push(Object.assign({ inXI: false }, p));
+                }
+            });
 
             const listEl = document.getElementById('ch-sheet-list');
             if (listEl) {
-                listEl.innerHTML = candidates.length === 0
-                    ? '<p class="col-span-full text-center text-xs text-gray-400 py-6">No players found in squad yet. Type a name above or link the franchise in Playing XI.</p>'
-                    : candidates.map(p => {
-                        const photo = p.photo || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
-                        const limitMsg = isBowler ? checkSixOverBowlerLimit(m, inn, p.name) : '';
-                        const bStat = isBowler ? (inn.bowlers[p.name] || { balls: 0, wickets: 0 }) : (inn.batters[p.name] || null);
-                        const statBadge = isBowler
-                            ? '<span class="text-[10px] font-bold ' + (limitMsg ? 'text-red-400' : 'text-blue-300') + '">' + formatOvers(bStat.balls) + ' ov • ' + (bStat.wickets || 0) + 'W' + (limitMsg ? ' (MAX)' : '') + '</span>'
-                            : (bStat ? '<span class="text-[10px] font-bold text-spl-gold">' + (bStat.runs || 0) + '(' + (bStat.balls || 0) + ')' + (bStat.out ? ' OUT' : '') + '</span>' : '');
-                        const safeName = p.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                        return '<button type="button" onclick="pickChSheetPlayer(\'' + safeName + '\')" class="flex items-center gap-2.5 p-2 rounded-xl border text-left transition cursor-pointer ' +
-                            (limitMsg ? 'bg-red-950/40 border-red-700/60 opacity-70' : 'bg-premium-950 border-premium-700 hover:border-spl-gold') + '">' +
-                            '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-10 h-10 rounded-lg object-cover object-top border border-spl-gold/60 flex-shrink-0">' +
-                            '<div class="min-w-0 flex-grow">' +
-                                '<p class="text-xs font-bold text-white truncate">' + escapeHtml(p.name) + (p.u19 ? ' <span class="bg-spl-red text-white text-[8px] px-1 rounded">U-19</span>' : '') + '</p>' +
-                                '<p class="text-[10px] text-gray-400 truncate">' + escapeHtml(p.srNo) + ' • ' + escapeHtml(p.skill) + '</p>' +
-                                statBadge +
-                            '</div>' +
-                        '</button>';
-                    }).join('');
+                listEl.innerHTML = ordered.map(p => {
+                    const photo = p.photo || 'https://placehold.co/80x80/16294D/F4B036?text=SPL';
+                    const safeName = p.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                    let statusTag = p.inXI ? '<span class="bg-emerald-700 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">XI</span>' : '';
+                    let disabled = false;
+                    let statLine = p.skill || 'Player';
+
+                    if (isBowl) {
+                        const bStat = (inn.bowlers && inn.bowlers[p.name]) || { balls: 0, runs: 0, wickets: 0 };
+                        const limitErr = checkSixOverBowlerLimit(m, inn, p.name);
+                        statLine = formatOvers(bStat.balls) + ' ov • ' + (bStat.runs || 0) + 'R • ' + (bStat.wickets || 0) + 'W';
+                        if (limitErr) {
+                            disabled = true;
+                            statusTag = '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">LIMIT</span>';
+                        }
+                    } else {
+                        const bt = (inn.batters && inn.batters[p.name]) || null;
+                        if (bt) {
+                            statLine = (bt.runs || 0) + '(' + (bt.balls || 0) + ')' + (bt.out ? ' • OUT' : '');
+                            if (bt.out) statusTag = '<span class="bg-red-800 text-red-100 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">OUT</span>';
+                        }
+                    }
+
+                    return '<button type="button" onclick="pickChSheetPlayer(\'' + safeName + '\')" ' + (disabled ? 'disabled ' : '') +
+                        'class="flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition ' +
+                        (disabled ? 'bg-premium-950/40 border-red-900/60 opacity-50 cursor-not-allowed' : 'bg-premium-950 border-premium-700 hover:border-spl-gold cursor-pointer') + '">' +
+                        '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/80x80/16294D/F4B036?text=SPL\';" class="w-10 h-10 rounded-xl object-cover object-top border border-spl-gold/60 flex-shrink-0">' +
+                        '<div class="min-w-0 flex-grow">' +
+                            '<div class="flex items-center justify-between gap-1"><p class="text-xs font-extrabold text-white truncate">' + escapeHtml(p.name) + (p.u19 ? ' <span class="bg-spl-red text-white text-[8px] px-1 rounded">U19</span>' : '') + '</p>' + statusTag + '</div>' +
+                            '<p class="text-[10px] text-gray-300 truncate">' + escapeHtml(statLine) + '</p>' +
+                        '</div>' +
+                    '</button>';
+                }).join('') || '<p class="col-span-full text-center text-xs text-gray-400 py-4">No squad players found yet. Link a franchise in Playing XI or type a custom name above.</p>';
             }
+
             document.getElementById('ch-player-sheet')?.classList.remove('hidden');
         };
 
@@ -1193,8 +1857,14 @@
                 }
                 inn.bowler = playerName;
             } else if (activeSheetRole === 'STRIKER') {
+                if (inn.nonStriker && inn.nonStriker === playerName) {
+                    inn.nonStriker = inn.striker || '';
+                }
                 inn.striker = playerName;
             } else if (activeSheetRole === 'NONSTRIKER') {
+                if (inn.striker && inn.striker === playerName) {
+                    inn.striker = inn.nonStriker || '';
+                }
                 inn.nonStriker = playerName;
             }
             closeChPlayerSheet();
@@ -1306,9 +1976,14 @@
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
             const maxBalls = (Number(m.maxOvers) || 6) * 6;
+            const target = m.currentInnings === 2 ? (Number(m.innings1.runs) || 0) + 1 : null;
 
-            if (inn.balls >= maxBalls) {
-                showNotice('Innings complete (' + (Number(m.maxOvers) || 6) + '.0 overs bowled). Switch to 2nd Innings or complete the match.', 'Innings Complete');
+            if (inn.balls >= maxBalls || inn.wickets >= 10) {
+                showNotice('Innings complete (' + inn.runs + '/' + inn.wickets + ' in ' + formatOvers(inn.balls) + ' ov). Switch to 2nd Innings or complete the match.', 'Innings Complete');
+                return;
+            }
+            if (target !== null && inn.runs >= target) {
+                showNotice(inn.battingTeam + ' has already chased the target! Tap "Finish Match & Pick MOTM" to close the match.', 'Target Chased');
                 return;
             }
             if (!inn.striker) {
@@ -1362,6 +2037,9 @@
                 inn.extras.wd = (inn.extras.wd || 0) + total;
                 bwl.runs += total;
                 tag = r > 0 ? ('WD+' + r) : 'WD';
+                if (r % 2 === 1 && inn.nonStriker) {
+                    const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
+                }
             } else if (type === 'NB') {
                 legalBall = false;
                 const total = 1 + r;
@@ -1372,6 +2050,9 @@
                 if (r === 6) bat.sixes += 1;
                 bwl.runs += total;
                 tag = r > 0 ? ('NB+' + r) : 'NB';
+                if (r % 2 === 1 && inn.nonStriker) {
+                    const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
+                }
             } else if (type === 'BYE' || type === 'LB') {
                 const extraRuns = r || 1;
                 inn.runs += extraRuns;
@@ -1420,7 +2101,8 @@
             if (m.status === 'UPCOMING') m.status = 'LIVE';
             await saveMatchToDatabase(m);
 
-            if (overCompleted && inn.balls < maxBalls && inn.wickets < 10) {
+            const targetReached = (target !== null && inn.runs >= target);
+            if (!targetReached && overCompleted && inn.balls < maxBalls && inn.wickets < 10) {
                 setTimeout(() => openChPlayerSheet('BOWLER'), 260);
             }
         };
@@ -1483,7 +2165,9 @@
                         badge +
                     '</div>' +
                     '<p class="text-xs font-bold text-white truncate">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</p>' +
-                    '<p class="text-[10px] text-gray-300 mt-0.5 truncate">' + escapeHtml(m.innings1.battingTeam) + ': ' + m.innings1.runs + '/' + m.innings1.wickets + ' (' + formatOvers(m.innings1.balls) + ')</p>' +
+                    '<p class="text-[10px] text-gray-300 mt-0.5 truncate">' + escapeHtml(m.innings1.battingTeam) + ': ' + m.innings1.runs + '/' + m.innings1.wickets + ' (' + formatOvers(m.innings1.balls) + ')' +
+                    ((m.innings2.balls > 0 || m.innings2.runs > 0 || m.currentInnings === 2) ? ' • ' + escapeHtml(m.innings2.battingTeam) + ': ' + m.innings2.runs + '/' + m.innings2.wickets + ' (' + formatOvers(m.innings2.balls) + ')' : '') + '</p>' +
+                    (m.resultNote ? '<p class="text-[10px] font-bold text-emerald-400 mt-0.5 truncate">' + escapeHtml(m.resultNote) + '</p>' : '') +
                 '</button>';
             }).join('');
         }
@@ -1494,38 +2178,78 @@
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
             const maxOvers = Number(m.maxOvers) || 6;
-            const maxBalls = maxOvers * 6;
-            const crr = calcRunRate(inn.runs, inn.balls);
             const target = m.currentInnings === 2 ? (Number(m.innings1.runs) || 0) + 1 : null;
-            const needRuns = target !== null ? Math.max(0, target - inn.runs) : null;
-            const remBalls = Math.max(0, maxBalls - inn.balls);
-            const rrr = (needRuns !== null && remBalls > 0) ? ((needRuns / remBalls) * 6).toFixed(2) : null;
+            const ballsRem = Math.max(0, maxOvers * 6 - (Number(inn.balls) || 0));
+            const runsNeeded = target !== null ? Math.max(0, target - (Number(inn.runs) || 0)) : null;
+            const rrr = (target !== null && ballsRem > 0 && runsNeeded > 0) ? ((runsNeeded / ballsRem) * 6).toFixed(2) : null;
+
+            const statusBadge = m.status === 'LIVE'
+                ? '<span class="inline-flex items-center gap-1 bg-spl-red text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full animate-pulse"><span class="w-1.5 h-1.5 rounded-full bg-white"></span> LIVE</span>'
+                : m.status === 'COMPLETED'
+                    ? '<span class="bg-emerald-600 text-white text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">COMPLETED</span>'
+                    : '<span class="bg-premium-800 border border-spl-gold/50 text-spl-gold text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full">UPCOMING</span>';
+
+            const targetLine = target !== null
+                ? '<span class="text-spl-gold font-bold"> • Target: ' + target + (runsNeeded > 0 ? (' (Need ' + runsNeeded + ' off ' + ballsRem + 'b' + (rrr ? ', RRR ' + rrr : '') + ')') : ' (Chased!)') + '</span>'
+                : '';
+
+            const recentHtml = (inn.recentBalls && inn.recentBalls.length > 0)
+                ? inn.recentBalls.map(b => {
+                    const cls = b === 'W'
+                        ? 'bg-spl-red text-white border-red-300'
+                        : (b === '4' ? 'bg-blue-700 text-white border-blue-400'
+                            : (b === '6' ? 'bg-emerald-600 text-white border-emerald-300'
+                                : 'bg-premium-800 text-white border-spl-gold/50'));
+                    return '<span class="min-w-[28px] h-7 px-2 rounded-full border text-xs font-oswald font-bold inline-flex items-center justify-center ' + cls + '">' + escapeHtml(b) + '</span>';
+                }).join('')
+                : '<span class="text-xs text-gray-500 italic">No balls bowled yet</span>';
+
+            let motmCardHtml = '';
+            if (m.mom) {
+                const meta = findPlayerMetaByName(m.mom);
+                const perf = getPlayerMatchPerformance(m, m.mom);
+                const photo = meta.photo || 'https://placehold.co/96x96/16294D/F4B036?text=MOTM';
+                motmCardHtml =
+                    '<div class="bg-gradient-to-r from-amber-950/75 via-premium-950 to-amber-950/60 border-2 border-spl-gold rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">' +
+                        '<div class="flex items-center gap-3 min-w-0">' +
+                            '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/96x96/16294D/F4B036?text=MOTM\';" class="w-14 h-14 rounded-2xl object-cover object-top border-2 border-spl-gold shadow flex-shrink-0">' +
+                            '<div class="min-w-0">' +
+                                '<p class="text-[10px] font-extrabold uppercase tracking-wider text-spl-gold">🏆 Official Man of the Match</p>' +
+                                '<p class="font-oswald text-xl font-extrabold uppercase text-white truncate">' + escapeHtml(m.mom) + '</p>' +
+                                '<p class="text-xs font-bold text-blue-200 truncate">' + escapeHtml(perf.summary) + (m.momNote ? ' • ' + escapeHtml(m.momNote) : '') + '</p>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button type="button" onclick="downloadMatchMotmPoster(\'' + m.id + '\')" class="ch-key bg-gradient-to-r from-pink-600 via-purple-600 to-blue-600 hover:from-pink-500 hover:to-blue-500 text-white font-oswald font-bold uppercase text-xs px-4 py-2 rounded-xl shadow cursor-pointer flex-shrink-0">' +
+                            '<i class="fa-brands fa-instagram mr-1.5"></i> Insta / FB Poster' +
+                        '</button>' +
+                    '</div>';
+            }
 
             box.innerHTML =
-                '<div class="bg-gradient-to-br from-premium-900 to-premium-950 border-2 border-spl-gold rounded-3xl p-4 sm:p-6 shadow-2xl space-y-3">' +
-                    '<div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-premium-800">' +
-                        '<div class="min-w-0">' +
-                            '<p class="text-[11px] font-extrabold uppercase tracking-wider text-spl-gold">' + escapeHtml(m.group) + ' • ' + escapeHtml(m.label) + ' • ' + maxOvers + ' Overs • ' + escapeHtml(m.status) + '</p>' +
-                            '<h2 class="font-oswald text-2xl sm:text-3xl font-extrabold uppercase text-white leading-tight">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</h2>' +
-                            (m.tossNote ? '<p class="text-xs font-bold text-amber-300 mt-1"><i class="fa-solid fa-coins mr-1 text-spl-gold"></i>' + escapeHtml(m.tossNote) + '</p>' : '') +
-                            (m.resultNote ? '<p class="text-xs font-extrabold text-emerald-400 mt-1"><i class="fa-solid fa-trophy mr-1"></i>' + escapeHtml(m.resultNote) + '</p>' : '') +
-                        '</div>' +
-                        '<div class="text-right">' +
-                            '<div class="flex items-baseline justify-end gap-2">' +
-                                '<span class="font-russo text-4xl sm:text-5xl text-white">' + inn.runs + '/' + inn.wickets + '</span>' +
-                                '<span class="font-oswald text-xl text-spl-gold">(' + formatOvers(inn.balls) + '/' + maxOvers + ')</span>' +
+                '<div class="bg-gradient-to-br from-premium-900 to-premium-950 border-2 border-spl-gold rounded-3xl p-4 sm:p-6 space-y-4 shadow-2xl">' +
+                    '<div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-premium-800">' +
+                        '<div class="space-y-1 min-w-0">' +
+                            '<div class="flex flex-wrap items-center gap-2">' +
+                                statusBadge +
+                                '<span class="text-[11px] font-extrabold uppercase text-spl-gold">' + escapeHtml(m.group) + ' • ' + escapeHtml(m.label) + ' • ' + escapeHtml(m.date) + ' • ' + maxOvers + ' Overs</span>' +
                             '</div>' +
-                            '<p class="text-xs text-blue-300">Batting: <strong class="text-white">' + escapeHtml(inn.battingTeam) + '</strong> • CRR: <strong>' + crr + '</strong>' +
-                            (target !== null ? ' • Need <strong>' + needRuns + '</strong> off <strong>' + remBalls + 'b</strong>' + (rrr ? ' (RRR ' + rrr + ')' : '') : '') + '</p>' +
+                            '<h2 class="font-oswald text-2xl sm:text-3xl font-extrabold uppercase text-white leading-tight">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</h2>' +
+                            (m.tossNote ? '<p class="text-xs font-bold text-amber-300"><i class="fa-solid fa-coins text-spl-gold mr-1.5"></i>' + escapeHtml(m.tossNote) + '</p>' : '') +
+                            (m.resultNote ? '<p class="text-sm font-extrabold text-emerald-400"><i class="fa-solid fa-trophy mr-1.5"></i>' + escapeHtml(m.resultNote) + '</p>' : '') +
+                        '</div>' +
+                        '<div class="text-left sm:text-right">' +
+                            '<div class="flex items-baseline sm:justify-end gap-2">' +
+                                '<span class="font-russo text-4xl sm:text-5xl text-white">' + inn.runs + '/' + inn.wickets + '</span>' +
+                                '<span class="font-oswald text-lg sm:text-xl font-bold text-spl-gold">(' + formatOvers(inn.balls) + '/' + maxOvers + ' ov)</span>' +
+                            '</div>' +
+                            '<p class="text-xs text-blue-200 mt-1">Batting: <strong class="text-white">' + escapeHtml(inn.battingTeam) + '</strong> • CRR: <strong class="text-white">' + calcRunRate(inn.runs, inn.balls) + '</strong>' + targetLine + '</p>' +
                         '</div>' +
                     '</div>' +
                     '<div class="flex flex-wrap items-center gap-1.5">' +
-                        '<span class="text-[10px] font-extrabold uppercase text-gray-400 mr-1">This Over / Recent:</span>' +
-                        ((inn.recentBalls || []).map(b => {
-                            const cls = b === 'W' ? 'bg-spl-red text-white border-red-300' : (b === '4' || b === '6') ? 'bg-emerald-600 text-white border-emerald-300' : 'bg-premium-800 text-white border-spl-gold/50';
-                            return '<span class="min-w-[28px] h-7 px-2 rounded-full border font-oswald font-bold text-xs inline-flex items-center justify-center ' + cls + '">' + escapeHtml(b) + '</span>';
-                        }).join('') || '<span class="text-xs text-gray-500 italic">Waiting for first ball...</span>') +
+                        '<span class="text-[10px] font-extrabold uppercase text-gray-400 mr-1">Recent Balls:</span>' +
+                        recentHtml +
                     '</div>' +
+                    motmCardHtml +
                 '</div>';
         }
 
@@ -1537,10 +2261,26 @@
 
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+            const maxOvers = Number(m.maxOvers) || 6;
+            const maxBalls = maxOvers * 6;
+            const target = m.currentInnings === 2 ? (Number(m.innings1.runs) || 0) + 1 : null;
+            const innEnded = (inn.balls >= maxBalls || inn.wickets >= 10 || (target !== null && inn.runs >= target));
             const twoOverUsed = getTwoOverBowlersCount(inn, null);
             const strikerStat = inn.striker ? (inn.batters[inn.striker] || { runs: 0, balls: 0 }) : null;
             const nonStrikerStat = inn.nonStriker ? (inn.batters[inn.nonStriker] || { runs: 0, balls: 0 }) : null;
             const bowlerStat = inn.bowler ? (inn.bowlers[inn.bowler] || { balls: 0, runs: 0, wickets: 0 }) : null;
+
+            const inningsActionBanner = (innEnded && m.status !== 'COMPLETED')
+                ? (m.currentInnings === 1
+                    ? '<div class="bg-emerald-950/80 border-2 border-emerald-400 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">' +
+                        '<div class="text-xs font-bold text-emerald-200"><i class="fa-solid fa-flag-checkered mr-1.5 text-spl-gold"></i> 1st Innings Complete (' + inn.runs + '/' + inn.wickets + '). Target for ' + escapeHtml(m.innings2.battingTeam) + ': <strong>' + (inn.runs + 1) + '</strong></div>' +
+                        '<button type="button" onclick="scSwitchInnings(2)" class="ch-key bg-emerald-500 hover:bg-emerald-400 text-premium-950 font-oswald font-extrabold uppercase text-xs sm:text-sm px-4 py-2 rounded-xl shadow-lg cursor-pointer"><i class="fa-solid fa-forward mr-1"></i> Start 2nd Innings</button>' +
+                      '</div>'
+                    : '<div class="bg-emerald-950/80 border-2 border-spl-gold rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">' +
+                        '<div class="text-xs font-bold text-amber-200"><i class="fa-solid fa-trophy mr-1.5 text-spl-gold"></i> Match Completed! Save final result and choose Man of the Match.</div>' +
+                        '<button type="button" onclick="scCompleteMatchNow()" class="ch-key bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-extrabold uppercase text-xs sm:text-sm px-4 py-2 rounded-xl shadow-lg cursor-pointer"><i class="fa-solid fa-award mr-1"></i> Finish Match &amp; Pick MOTM</button>' +
+                      '</div>')
+                : '';
 
             const startBanner = m.status === 'UPCOMING'
                 ? '<div class="bg-amber-950/75 border-2 border-spl-gold rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">' +
@@ -1561,6 +2301,8 @@
 
             const bodyHtml = adminTab === 'SETUP'
                 ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-premium-950/80 border border-premium-700 rounded-2xl p-4">' +
+                    '<div class="sm:col-span-2"><label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Team A Name</label><input id="setup-team-a" type="text" value="' + escapeHtml(m.teamA || '') + '" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-sm text-white"></div>' +
+                    '<div class="sm:col-span-2"><label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">Team B Name</label><input id="setup-team-b" type="text" value="' + escapeHtml(m.teamB || '') + '" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-sm text-white"></div>' +
                     '<div><label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Overs Per Innings</label><input id="setup-max-overs" type="number" min="1" max="20" value="' + (Number(m.maxOvers) || 6) + '" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-sm text-white"></div>' +
                     '<div><label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Match Status</label><select id="setup-status" class="w-full bg-premium-900 border border-premium-700 rounded-xl px-3 py-2 text-sm text-white">' +
                         '<option value="UPCOMING"' + (m.status === 'UPCOMING' ? ' selected' : '') + '>UPCOMING</option>' +
@@ -1576,6 +2318,7 @@
                   '</div>'
                 : '<div class="space-y-3">' +
                     startBanner +
+                    inningsActionBanner +
                     '<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">' +
                         '<button type="button" onclick="openChPlayerSheet(\'STRIKER\')" class="ch-key bg-premium-950 border-2 border-spl-gold rounded-2xl p-3 text-left flex items-center justify-between gap-2 cursor-pointer">' +
                             '<div class="min-w-0"><p class="text-[10px] font-extrabold uppercase text-spl-gold">Striker *</p><p class="font-oswald text-lg font-bold text-white truncate">' + escapeHtml(inn.striker || 'Tap to Pick Striker') + '</p></div>' +
@@ -1614,10 +2357,12 @@
             desk.innerHTML =
                 '<div class="bg-premium-900 border-2 border-spl-gold rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xl">' +
                     '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
-                        '<div class="inline-flex bg-premium-950 p-1 rounded-xl border border-premium-700">' +
+                        '<div class="inline-flex flex-wrap bg-premium-950 p-1 rounded-xl border border-premium-700 gap-1">' +
                             '<button type="button" onclick="setAdminDeskTab(\'SCORER\')" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (adminTab === 'SCORER' ? 'bg-spl-gold text-premium-950 shadow' : 'text-gray-300 hover:text-white') + '"><i class="fa-solid fa-bolt mr-1"></i> Live Scorer</button>' +
                             '<button type="button" onclick="setAdminDeskTab(\'SETUP\')" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs cursor-pointer ' + (adminTab === 'SETUP' ? 'bg-spl-gold text-premium-950 shadow' : 'text-gray-300 hover:text-white') + '"><i class="fa-solid fa-gear mr-1"></i> Match Setup</button>' +
                             '<button type="button" onclick="openChTossSheet()" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs text-amber-300 hover:text-white cursor-pointer"><i class="fa-solid fa-coins mr-1"></i> Toss</button>' +
+                            '<button type="button" onclick="openChMotmSheet()" class="px-3.5 py-1.5 rounded-lg font-oswald font-bold uppercase text-xs bg-amber-600/30 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 cursor-pointer"><i class="fa-solid fa-award mr-1"></i> Man of the Match</button>' +
+                        '</div>' +
                         '<div class="flex flex-wrap items-center gap-1.5">' +
                             '<button type="button" onclick="scSwitchInnings(1)" class="px-3 py-1.5 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 1 ? 'bg-emerald-600 text-white shadow' : 'bg-premium-800 text-gray-300') + '">1st Inn</button>' +
                             '<button type="button" onclick="scSwitchInnings(2)" class="px-3 py-1.5 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 2 ? 'bg-emerald-600 text-white shadow' : 'bg-premium-800 text-gray-300') + '">2nd Inn</button>' +
@@ -1627,63 +2372,239 @@
                     bodyHtml +
                 '</div>';
         }
+        function renderAwardsAndHighlights() {
+            const hiBox = document.getElementById('sc-tournament-highlights-box');
+            const motmBox = document.getElementById('sc-motm-gallery-box');
+            const prizeBox = document.getElementById('sc-prize-ceremony-box');
+            if (!hiBox || !prizeBox) return;
 
-        function renderPlayingXIPanel() {
-            const xiPanel = document.getElementById('sc-playing-xi-panel');
-            if (!xiPanel) return;
-            const m = getMatchObj(selectedMatchId);
+            const stats = computeTournamentStats();
+            const orange = stats.topBatters[0] || null;
+            const purple = stats.topBowlers[0] || null;
+            const sixKing = stats.topSixes[0] || null;
+            const highScore = stats.highestScore || null;
 
-            const buildSide = (side) => {
-                const tName = side === 'A' ? m.teamA : m.teamB;
-                const linkedId = side === 'A' ? m.teamAId : m.teamBId;
-                const xi = side === 'A' ? m.playingXIA : m.playingXIB;
-                const outs = side === 'A' ? m.outsidePlayersA : m.outsidePlayersB;
-                const roster = getTeamRosterDetails(tName, outs, linkedId);
-
-                const adminBar = isAdmin
-                    ? '<div class="flex flex-wrap items-center gap-1.5">' +
-                        '<select onchange="scLinkFranchiseToSide(\'' + side + '\', this.value)" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1 text-[11px] text-white">' +
-                            '<option value="">-- Link Franchise Squad --</option>' +
-                            getOfficialTeamsList().map(t => '<option value="' + escapeHtml(t.id) + '"' + (String(linkedId) === String(t.id) ? ' selected' : '') + '>' + escapeHtml(t.name || t.id) + '</option>').join('') +
-                        '</select>' +
-                        '<button type="button" onclick="scAutoPickXI(\'' + side + '\')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Auto-Pick 11</button>' +
-                        '<button type="button" onclick="scClearXI(\'' + side + '\')" class="bg-premium-800 hover:bg-spl-red text-gray-200 text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Clear</button>' +
-                      '</div>' +
-                      '<div class="flex gap-1.5 mt-2">' +
-                        '<input id="sc-outside-' + side + '" type="text" placeholder="Add Outside Player name..." class="flex-grow bg-premium-950 border border-premium-700 rounded-lg px-2.5 py-1 text-xs text-white">' +
-                        '<button type="button" onclick="scAddOutsidePlayer(\'' + side + '\')" class="bg-spl-gold text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1 rounded-lg cursor-pointer">+ Add</button>' +
-                      '</div>'
-                    : '';
-
-                const displayList = isAdmin ? roster : (xi.length ? roster.filter(p => xi.includes(p.name)) : roster);
-                const cardsHtml = displayList.length === 0
-                    ? '<p class="text-xs text-gray-400 italic py-3">Squad players will appear once team is linked.</p>'
-                    : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-1">' +
-                        displayList.map(p => {
-                            const inXI = xi.includes(p.name);
-                            const photo = p.photo || 'https://placehold.co/64x64/16294D/F4B036?text=SPL';
-                            const safeName = p.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                            return '<button type="button" ' + (isAdmin ? 'onclick="scTogglePlayingXI(\'' + side + '\', \'' + safeName + '\')"' : 'disabled') +
-                                ' class="flex items-center gap-2 p-1.5 rounded-xl border text-left transition ' +
-                                (inXI ? 'bg-emerald-950/70 border-emerald-400' : 'bg-premium-950/90 border-premium-700') + (isAdmin ? ' cursor-pointer hover:border-spl-gold' : '') + '">' +
-                                '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/64x64/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/50 flex-shrink-0">' +
-                                '<div class="min-w-0 flex-grow">' +
-                                    '<p class="text-xs font-bold text-white truncate">' + escapeHtml(p.name) + (p.u19 ? ' <span class="bg-spl-red text-white text-[8px] px-1 rounded">U-19</span>' : '') + '</p>' +
-                                    '<p class="text-[10px] text-gray-400 truncate">' + escapeHtml(p.srNo) + ' • ' + escapeHtml(p.skill) + '</p>' +
-                                '</div>' +
-                                (inXI ? '<span class="text-[9px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded uppercase">XI</span>' : '') +
-                            '</button>';
-                        }).join('') +
-                      '</div>';
-
-                return '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-4 space-y-2.5">' +
-                    '<h3 class="font-oswald text-base font-bold uppercase text-spl-gold border-b border-premium-800 pb-2 truncate">' + escapeHtml(tName) + ' — Playing XI (' + xi.length + '/11)</h3>' +
-                    adminBar +
-                    cardsHtml +
+            const buildLeaderCard = (badge, colorCls, item, primaryStat, subStat, posterBadge) => {
+                if (!item) {
+                    return '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-4 text-center space-y-1">' +
+                        '<span class="inline-block px-2.5 py-0.5 rounded text-[10px] font-extrabold uppercase ' + colorCls + '">' + badge + '</span>' +
+                        '<p class="text-xs text-gray-400 italic py-4">Stats will update automatically as matches are scored.</p>' +
+                    '</div>';
+                }
+                const meta = findPlayerMetaByName(item.name);
+                const photo = meta.photo || 'https://placehold.co/120x120/16294D/F4B036?text=SPL';
+                const safeArgs = JSON.stringify({
+                    badgeTitle: posterBadge,
+                    matchHeader: 'SPL SEASON 6 TOURNAMENT LEADER',
+                    playerName: item.name,
+                    teamName: item.team || meta.teamName || 'SPL-6',
+                    photo: meta.photo,
+                    statLabel: badge,
+                    statPrimary: primaryStat,
+                    statSecondary: subStat,
+                    resultLine: 'SPL-6 Official Player Highlight',
+                    filename: 'SPL6_' + posterBadge + '_' + item.name
+                }).replace(/"/g, '&quot;');
+                return '<div class="bg-gradient-to-b from-premium-900 to-premium-950 border-2 border-spl-gold/60 rounded-2xl p-4 flex flex-col items-center text-center gap-2 shadow-xl">' +
+                    '<span class="px-2.5 py-0.5 rounded text-[10px] font-extrabold uppercase ' + colorCls + '">' + badge + '</span>' +
+                    '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/120x120/16294D/F4B036?text=SPL\';" class="w-20 h-20 rounded-2xl object-cover object-top border-2 border-spl-gold shadow">' +
+                    '<h4 class="font-oswald text-lg font-extrabold uppercase text-white leading-tight">' + escapeHtml(item.name) + '</h4>' +
+                    '<p class="text-[11px] text-blue-300 font-semibold truncate w-full">' + escapeHtml(item.team || meta.teamName || 'SPL-6') + '</p>' +
+                    '<div class="w-full bg-premium-950 border border-premium-700 rounded-xl py-1.5 px-2">' +
+                        '<p class="font-russo text-lg text-spl-gold">' + escapeHtml(primaryStat) + '</p>' +
+                        '<p class="text-[10px] text-gray-300">' + escapeHtml(subStat) + '</p>' +
+                    '</div>' +
+                    '<button type="button" onclick="downloadPlayerAwardPoster(' + safeArgs + ')" class="mt-auto w-full bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-oswald font-bold uppercase text-[11px] py-1.5 rounded-lg cursor-pointer"><i class="fa-brands fa-instagram mr-1"></i> Insta / FB Poster</button>' +
                 '</div>';
             };
 
-            xiPanel.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' + buildSide('A') + buildSide('B') + '</div>';
+            hiBox.innerHTML =
+                '<div class="bg-premium-900/90 border-2 border-spl-gold/70 rounded-3xl p-4 sm:p-6 space-y-4 shadow-2xl">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
+                        '<div><p class="text-[10px] font-extrabold uppercase tracking-widest text-spl-gold">Live Across All 13 Matches</p><h3 class="font-oswald text-2xl font-extrabold uppercase text-white"><i class="fa-solid fa-fire text-spl-gold mr-1.5"></i> Tournament Player Highlights</h3></div>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">' +
+                        buildLeaderCard('Highest Run Getter', 'bg-orange-500 text-white', orange, orange ? (orange.runs + ' RUNS') : '', orange ? (orange.innings + ' Inn • SR ' + (orange.balls ? ((orange.runs / orange.balls) * 100).toFixed(1) : '0.0')) : '', 'HIGHEST RUN GETTER') +
+                        buildLeaderCard('Highest Wicket Taker', 'bg-purple-600 text-white', purple, purple ? (purple.wickets + ' WKTS') : '', purple ? (formatOvers(purple.balls) + ' Ov • ' + purple.runs + ' Runs') : '', 'HIGHEST WICKET TAKER') +
+                        buildLeaderCard('Most Sixes (Super Striker)', 'bg-emerald-600 text-white', sixKing, sixKing ? (sixKing.sixes + ' SIXES') : '', sixKing ? (sixKing.runs + ' Runs • ' + sixKing.fours + ' Fours') : '', 'MOST SIXES') +
+                        buildLeaderCard('Highest Score', 'bg-blue-600 text-white', highScore, highScore ? (highScore.runs + (highScore.notOut ? '*' : '') + ' (' + highScore.balls + 'b)') : '', highScore ? (highScore.matchLabel || 'Best Innings') : '', 'HIGHEST SCORE') +
+                    '</div>' +
+                '</div>';
+
+            if (motmBox) {
+                const motmMatches = DEFAULT_MATCHES.map(d => getMatchObj(d.id)).filter(m => m.mom);
+                motmBox.innerHTML =
+                    '<div class="bg-premium-900/90 border border-premium-700 rounded-3xl p-4 sm:p-6 space-y-3">' +
+                        '<h3 class="font-oswald text-xl font-extrabold uppercase text-spl-gold"><i class="fa-solid fa-award mr-1.5"></i> Match-by-Match Man of the Match (' + motmMatches.length + ')</h3>' +
+                        (motmMatches.length === 0
+                            ? '<p class="text-xs text-gray-400 italic">No Man of the Match awards selected yet. Admin Scorer can choose MOTM after each match.</p>'
+                            : '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
+                                motmMatches.map(m => {
+                                    const meta = findPlayerMetaByName(m.mom);
+                                    const perf = getPlayerMatchPerformance(m, m.mom);
+                                    const photo = meta.photo || 'https://placehold.co/96x96/16294D/F4B036?text=MOTM';
+                                    return '<div class="bg-premium-950 border border-spl-gold/50 rounded-2xl p-3 flex items-center justify-between gap-2.5">' +
+                                        '<div class="flex items-center gap-2.5 min-w-0">' +
+                                            '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/96x96/16294D/F4B036?text=MOTM\';" class="w-12 h-12 rounded-xl object-cover object-top border border-spl-gold flex-shrink-0">' +
+                                            '<div class="min-w-0"><p class="text-[10px] font-bold uppercase text-spl-gold truncate">' + escapeHtml(m.label) + '</p><p class="font-oswald font-bold text-sm uppercase text-white truncate">' + escapeHtml(m.mom) + '</p><p class="text-[10px] text-gray-300 truncate">' + escapeHtml(perf.summary) + '</p></div>' +
+                                        '</div>' +
+                                        '<button type="button" onclick="downloadMatchMotmPoster(\'' + m.id + '\')" class="bg-pink-600 hover:bg-pink-500 text-white text-xs px-2.5 py-2 rounded-lg cursor-pointer flex-shrink-0" title="Download Insta/FB Poster"><i class="fa-brands fa-instagram"></i></button>' +
+                                    '</div>';
+                                }).join('') +
+                              '</div>') +
+                    '</div>';
+            }
+
+            // Prize Distribution Ceremony Display + Admin Prize Decider
+            const officialTeamOpts = '<option value="">-- Select Team --</option>' + getOfficialTeamsList().map(t => '<option value="' + escapeHtml(t.name || t.id) + '">' + escapeHtml(t.name || t.id) + '</option>').join('');
+            const allPlayerNames = Array.from(new Set(
+                (approvedPlayers || []).map(p => p.name).filter(Boolean)
+                    .concat(Object.values(liveState.soldPlayers || {}).map(s => s && s.playerName).filter(Boolean))
+            )).sort();
+            const dlOptions = allPlayerNames.map(n => '<option value="' + escapeHtml(n) + '"></option>').join('');
+
+            const awardCards = [
+                { title: '🏆 Champions', name: tournamentAwards.championTeam, note: 'SPL Season 6 Winners', isTeam: true },
+                { title: '🥈 Runners-Up', name: tournamentAwards.runnerUpTeam, note: 'SPL Season 6 Finalists', isTeam: true },
+                { title: '⭐ Tournament MVP', name: tournamentAwards.tournamentMvp, note: tournamentAwards.tournamentMvpNote || 'Admin Official Choice' },
+                { title: '👑 Man of the Series', name: tournamentAwards.manOfTheSeries, note: tournamentAwards.manOfTheSeriesNote },
+                { title: '🏏 Best Batsman', name: tournamentAwards.bestBatsman, note: tournamentAwards.bestBatsmanNote },
+                { title: '⚾ Best Bowler', name: tournamentAwards.bestBowler, note: tournamentAwards.bestBowlerNote },
+                { title: '🧤 Best Fielder / Keeper', name: tournamentAwards.bestFielder, note: tournamentAwards.bestFielderNote },
+                { title: '🌟 Emerging U-19 Player', name: tournamentAwards.emergingU19, note: tournamentAwards.emergingU19Note },
+                { title: '💥 Super Striker / Most 6s', name: tournamentAwards.superStriker, note: tournamentAwards.superStrikerNote },
+                { title: '🎖 ' + (tournamentAwards.specialAwardTitle || 'Special Award'), name: tournamentAwards.specialAward, note: 'Official Committee Award' }
+            ].filter(a => a.name);
+
+            const ceremonyDisplayHtml = awardCards.length > 0 && (tournamentAwards.ceremonyPublished || isAdmin)
+                ? '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
+                    awardCards.map(a => {
+                        const meta = a.isTeam ? { photo: '' } : findPlayerMetaByName(a.name);
+                        const photo = meta.photo || 'https://placehold.co/96x96/16294D/F4B036?text=SPL';
+                        return '<div class="bg-premium-950 border border-spl-gold/60 rounded-2xl p-3.5 flex items-center gap-3">' +
+                            (!a.isTeam ? '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/96x96/16294D/F4B036?text=SPL\';" class="w-12 h-12 rounded-xl object-cover object-top border border-spl-gold flex-shrink-0">' : '<div class="w-12 h-12 rounded-xl bg-spl-gold/20 border border-spl-gold flex items-center justify-center text-spl-gold text-xl flex-shrink-0"><i class="fa-solid fa-trophy"></i></div>') +
+                            '<div class="min-w-0">' +
+                                '<p class="text-[10px] font-extrabold uppercase text-spl-gold truncate">' + escapeHtml(a.title) + '</p>' +
+                                '<p class="font-oswald text-lg font-extrabold uppercase text-white truncate">' + escapeHtml(a.name) + '</p>' +
+                                (a.note ? '<p class="text-[11px] text-gray-300 truncate">' + escapeHtml(a.note) + '</p>' : '') +
+                            '</div>' +
+                        '</div>';
+                    }).join('') +
+                  '</div>'
+                : '<p class="text-xs text-gray-400 italic">Final Prize Distribution Ceremony winners will be announced here after the Grand Final.</p>';
+
+            const adminDeciderHtml = isAdmin
+                ? '<div class="mt-5 pt-5 border-t-2 border-spl-gold/50 space-y-4">' +
+                    '<datalist id="spl-all-players-datalist">' + dlOptions + '</datalist>' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                        '<div><span class="bg-spl-red text-white text-[10px] font-extrabold uppercase px-2 py-0.5 rounded">ADMIN ONLY</span><h4 class="font-oswald text-xl font-extrabold uppercase text-spl-gold mt-1">Final Prize Distribution Ceremony — Prize Decider</h4></div>' +
+                        '<button type="button" onclick="autoFillAwardsFromStats()" class="bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs px-3.5 py-2 rounded-xl cursor-pointer"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Auto-Fill From Stats</button>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">🏆 Champions Team</label><input id="aw-champion" list="spl-teams-dl" value="' + escapeHtml(tournamentAwards.championTeam) + '" placeholder="Winning team name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">🥈 Runners-Up Team</label><input id="aw-runnerup" list="spl-teams-dl" value="' + escapeHtml(tournamentAwards.runnerUpTeam) + '" placeholder="Runner-up team name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white"></div>' +
+                        '<datalist id="spl-teams-dl">' + getOfficialTeamsList().map(t => '<option value="' + escapeHtml(t.name || t.id) + '"></option>').join('') + '</datalist>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-yellow-300 mb-1">⭐ Tournament MVP (Manual • Hidden Live)</label><input id="aw-mvp" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.tournamentMvp || '') + '" placeholder="Admin manual choice" class="w-full bg-premium-950 border border-spl-gold/70 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-mvp-note" value="' + escapeHtml(tournamentAwards.tournamentMvpNote || '') + '" placeholder="Reason / Highlight Note" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-spl-gold mb-1">👑 Man of the Series</label><input id="aw-mos" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.manOfTheSeries) + '" placeholder="Player name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-mos-note" value="' + escapeHtml(tournamentAwards.manOfTheSeriesNote) + '" placeholder="Stats / Note" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-orange-300 mb-1">🏏 Best Batsman (Orange Cap)</label><input id="aw-bat" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.bestBatsman) + '" placeholder="Player name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-bat-note" value="' + escapeHtml(tournamentAwards.bestBatsmanNote) + '" placeholder="Total runs / Note" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-purple-300 mb-1">⚾ Best Bowler (Purple Cap)</label><input id="aw-bowl" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.bestBowler) + '" placeholder="Player name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-bowl-note" value="' + escapeHtml(tournamentAwards.bestBowlerNote) + '" placeholder="Total wickets / Note" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-blue-300 mb-1">🧤 Best Fielder / Keeper</label><input id="aw-field" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.bestFielder) + '" placeholder="Player name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-field-note" value="' + escapeHtml(tournamentAwards.bestFielderNote) + '" placeholder="Catches / Note" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-emerald-300 mb-1">🌟 Emerging U-19 Player</label><input id="aw-u19" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.emergingU19) + '" placeholder="U-19 Player name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-u19-note" value="' + escapeHtml(tournamentAwards.emergingU19Note) + '" placeholder="Note" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-pink-300 mb-1">💥 Super Striker / Most 6s</label><input id="aw-striker" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.superStriker) + '" placeholder="Player name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white mb-1"><input id="aw-striker-note" value="' + escapeHtml(tournamentAwards.superStrikerNote) + '" placeholder="Sixes / SR" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-gray-300"></div>' +
+                        '<div><label class="block text-[10px] font-bold uppercase text-amber-200 mb-1">🎖 Custom / Special Award</label><input id="aw-special-title" value="' + escapeHtml(tournamentAwards.specialAwardTitle || 'Best Catch / Jury Award') + '" placeholder="Award Title" class="w-full bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1 text-[11px] text-spl-gold mb-1"><input id="aw-special" list="spl-all-players-datalist" value="' + escapeHtml(tournamentAwards.specialAward) + '" placeholder="Winner Name" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white"></div>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center justify-between gap-3 pt-2">' +
+                        '<label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-300 cursor-pointer"><input id="aw-published" type="checkbox" ' + (tournamentAwards.ceremonyPublished ? 'checked' : '') + ' class="w-4 h-4 accent-emerald-500"> Publish Ceremony Awards Live on Website</label>' +
+                        '<button type="button" onclick="saveAdminPrizeDecider()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-oswald font-extrabold uppercase text-sm px-6 py-2.5 rounded-xl shadow-lg cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Save Ceremony Awards</button>' +
+                    '</div>' +
+                  '</div>'
+                : '';
+
+            prizeBox.innerHTML =
+                '<div class="bg-gradient-to-br from-premium-900 to-premium-950 border-2 border-spl-gold rounded-3xl p-4 sm:p-6 space-y-4 shadow-2xl">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
+                        '<div><p class="text-[10px] font-extrabold uppercase tracking-widest text-spl-gold">SPL Season 6 Grand Finale</p><h3 class="font-oswald text-2xl font-extrabold uppercase text-white"><i class="fa-solid fa-trophy text-spl-gold mr-1.5"></i> Final Prize Distribution Ceremony</h3></div>' +
+                        (awardCards.length > 0 ? '<button type="button" onclick="downloadCeremonyAwardsPoster()" class="bg-gradient-to-r from-pink-600 via-purple-600 to-blue-600 hover:from-pink-500 hover:to-blue-500 text-white font-oswald font-bold uppercase text-xs px-4 py-2 rounded-xl shadow cursor-pointer"><i class="fa-brands fa-instagram mr-1"></i> Ceremony Poster</button>' : '') +
+                    '</div>' +
+                    ceremonyDisplayHtml +
+                    adminDeciderHtml +
+                '</div>';
+        }
+
+        function renderPlayingXIPanel() {
+            const panel = document.getElementById('sc-playing-xi-panel');
+            if (!panel) return;
+            const m = getMatchObj(selectedMatchId);
+            const teamsList = getOfficialTeamsList();
+
+            const buildSideCard = (side) => {
+                const isA = side === 'A';
+                const teamName = isA ? m.teamA : m.teamB;
+                const linkedId = isA ? m.teamAId : m.teamBId;
+                const xi = isA ? (m.playingXIA || []) : (m.playingXIB || []);
+                const outside = isA ? (m.outsidePlayersA || []) : (m.outsidePlayersB || []);
+                const roster = getTeamRosterDetails(teamName, outside, linkedId);
+
+                const teamSelector = isAdmin
+                    ? '<div class="flex flex-wrap items-center gap-1.5">' +
+                        '<select onchange="scLinkFranchiseToSide(\'' + side + '\', this.value)" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1 text-[11px] text-white max-w-[180px]">' +
+                            '<option value="">Link Franchise...</option>' +
+                            teamsList.map(t => '<option value="' + escapeHtml(t.id) + '"' + (normalizeTeamKey(linkedId) === normalizeTeamKey(t.id) ? ' selected' : '') + '>' + escapeHtml(t.name || t.id) + '</option>').join('') +
+                        '</select>' +
+                        '<button type="button" onclick="scAutoPickXI(\'' + side + '\')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-oswald font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Auto 11</button>' +
+                        '<button type="button" onclick="scClearXI(\'' + side + '\')" class="bg-premium-800 hover:bg-spl-red text-gray-200 hover:text-white text-[10px] font-oswald font-bold uppercase px-2 py-1 rounded-lg cursor-pointer">Clear</button>' +
+                      '</div>'
+                    : '';
+
+                const outsideInput = isAdmin
+                    ? '<div class="flex gap-1.5 pt-1">' +
+                        '<input id="sc-outside-' + side + '" type="text" placeholder="Add Outside / Guest Player..." class="flex-grow bg-premium-950 border border-premium-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-spl-gold">' +
+                        '<button type="button" onclick="scAddOutsidePlayer(\'' + side + '\')" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg cursor-pointer">+ Add</button>' +
+                      '</div>'
+                    : '';
+
+                const displayPlayers = isAdmin
+                    ? roster
+                    : (xi.length > 0
+                        ? xi.map(n => roster.find(p => p.name === n) || { name: n, srNo: 'XI', skill: 'Playing XI', photo: '', u19: false })
+                        : roster.slice(0, 11));
+
+                const listHtml = displayPlayers.length === 0
+                    ? '<p class="text-xs text-gray-400 italic py-3 text-center">No players loaded for ' + escapeHtml(teamName) + ' yet.</p>'
+                    : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1">' +
+                        displayPlayers.map((p, idx) => {
+                            const selected = xi.includes(p.name);
+                            const photo = p.photo || 'https://placehold.co/64x64/16294D/F4B036?text=SPL';
+                            const safeName = p.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                            if (isAdmin) {
+                                return '<button type="button" onclick="scTogglePlayingXI(\'' + side + '\', \'' + safeName + '\')" class="flex items-center justify-between gap-2 p-1.5 rounded-xl border text-left transition cursor-pointer ' +
+                                    (selected ? 'bg-emerald-950/60 border-emerald-500' : 'bg-premium-950 border-premium-800 hover:border-spl-gold/60') + '">' +
+                                    '<div class="flex items-center gap-2 min-w-0">' +
+                                        '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/64x64/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/50 flex-shrink-0">' +
+                                        '<div class="min-w-0"><p class="text-[11px] font-bold text-white truncate">' + escapeHtml(p.name) + (p.u19 ? ' <span class="bg-spl-red text-white text-[8px] px-1 rounded">U19</span>' : '') + '</p><p class="text-[9px] text-gray-400 truncate">' + escapeHtml(p.srNo || '') + ' • ' + escapeHtml(p.skill || 'Player') + '</p></div>' +
+                                    '</div>' +
+                                    '<span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] flex-shrink-0 ' + (selected ? 'bg-emerald-500 text-premium-950 font-extrabold' : 'bg-premium-800 text-gray-400') + '">' + (selected ? '✓' : '+') + '</span>' +
+                                '</button>';
+                            }
+                            return '<div class="flex items-center gap-2 p-1.5 rounded-xl bg-premium-950 border border-premium-800">' +
+                                '<span class="text-[10px] font-bold text-spl-gold w-4 text-center">' + (idx + 1) + '</span>' +
+                                '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/64x64/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/50 flex-shrink-0">' +
+                                '<div class="min-w-0"><p class="text-[11px] font-bold text-white truncate">' + escapeHtml(p.name) + (p.u19 ? ' <span class="bg-spl-red text-white text-[8px] px-1 rounded">U19</span>' : '') + '</p><p class="text-[9px] text-gray-400 truncate">' + escapeHtml(p.skill || 'Player') + '</p></div>' +
+                            '</div>';
+                        }).join('') +
+                      '</div>';
+
+                return '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-3.5 space-y-2.5">' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
+                        '<div><p class="text-[10px] font-extrabold uppercase text-spl-gold">Playing XI (' + xi.length + '/11)</p><h4 class="font-oswald text-lg font-bold uppercase text-white">' + escapeHtml(teamName) + '</h4></div>' +
+                        teamSelector +
+                    '</div>' +
+                    listHtml +
+                    outsideInput +
+                '</div>';
+            };
+
+            panel.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' + buildSideCard('A') + buildSideCard('B') + '</div>';
         }
 
         function renderFullScorecardTables() {
@@ -1748,6 +2669,7 @@
             renderAdminScoringDesk();
             renderPlayingXIPanel();
             renderFullScorecardTables();
+            if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
         }
 
         // --- 8 TEAMS SQUADS MODAL ---
@@ -1999,16 +2921,28 @@
             try {
                 for (let page = 0; page < 25; page++) {
                     const url = DATA_REST + '/players?pageSize=15&mask.fieldPaths=photo' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
-                    const res = await fetchWithTimeout(url, 9000);
+                    const res = await fetchWithTimeout(url, 8000);
                     if (!res || !res.ok) break;
                     const data = await res.json();
                     let changed = false;
                     (data.documents || []).forEach(docItem => {
-                        const id = docItem.name.split('/').pop();
-                        const photoVal = decodeRestVal((docItem.fields || {}).photo);
-                        if (photoVal) { playerPhotoCache.set(String(id), photoVal); changed = true; }
+                        const docId = docItem.name.split('/').pop();
+                        const photo = decodeRestVal(docItem.fields && docItem.fields.photo);
+                        if (photo && playerPhotoCache.get(docId) !== photo) {
+                            playerPhotoCache.set(docId, photo);
+                            changed = true;
+                        }
                     });
-                    if (changed) renderPlayingXIPanel();
+                    if (changed) {
+                        renderPlayingXIPanel();
+                        renderActiveMatchBoard();
+                        if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
+                        if (!document.getElementById('squads-modal')?.classList.contains('hidden')) openSquadsModal();
+                        if (!document.getElementById('sold-teams-pdf-modal')?.classList.contains('hidden')) {
+                            const sheet = document.getElementById('sold-teams-pdf-sheet');
+                            if (sheet) sheet.innerHTML = buildAllTeamsSoldPDFHTML();
+                        }
+                    }
                     pageToken = data.nextPageToken || '';
                     if (!pageToken) break;
                 }
@@ -2033,8 +2967,19 @@
             } catch (err) {}
         }
 
+        async function loadTournamentAwards() {
+            try {
+                const res = await fetchWithTimeout(DATA_REST + '/tournament_awards/season6', 8000);
+                if (!res || !res.ok) return;
+                const data = await res.json();
+                const fields = data.fields || {};
+                for (const k in fields) tournamentAwards[k] = decodeRestVal(fields[k]);
+                if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
+            } catch (err) {}
+        }
+
         window.syncAllNow = async function () {
-            await Promise.all([loadFranchises(), loadAuctionSoldState(), loadApprovedPlayers(), loadScorecards()]);
+            await Promise.all([loadFranchises(), loadAuctionSoldState(), loadApprovedPlayers(), loadScorecards(), loadTournamentAwards()]);
         };
 
         // --- INIT ---
@@ -2044,6 +2989,16 @@
         updateAdminUI();
         renderAll();
         syncAllNow();
+
+        // Live auto-refresh every 5 seconds for viewers (skips while typing in inputs)
+        setInterval(() => {
+            const activeTag = (document.activeElement && document.activeElement.tagName) || '';
+            if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+            if (!isAdmin) {
+                loadScorecards();
+                loadTournamentAwards();
+            }
+        }, 5000);
     })();
     </script>
 </body>
