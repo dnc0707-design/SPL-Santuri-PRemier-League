@@ -281,6 +281,25 @@
             </div>
             <div id="ch-wicket-type-grid" class="grid grid-cols-3 gap-2"></div>
             <div class="space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Delivery Type</label>
+                        <select id="ch-wicket-delivery" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="LEGAL">Legal Ball</option>
+                            <option value="WD">Wide (+1 Extra)</option>
+                            <option value="NB">No Ball (+1 Extra)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Runs Before Out</label>
+                        <select id="ch-wicket-runs" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">
+                            <option value="0">0 Runs</option>
+                            <option value="1">1 Run</option>
+                            <option value="2">2 Runs</option>
+                            <option value="3">3 Runs</option>
+                        </select>
+                    </div>
+                </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-gray-300 mb-1">Batter Out</label>
                     <select id="ch-wicket-who" class="w-full bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white"></select>
@@ -903,6 +922,7 @@
                 runs: 0, wickets: 0, balls: 0,
                 extras: { wd: 0, nb: 0, b: 0, lb: 0 },
                 striker: '', nonStriker: '', bowler: '',
+                lastOverBowler: '', freeHit: false,
                 batters: {}, bowlers: {}, recentBalls: [], ballLog: []
             };
         }
@@ -933,6 +953,8 @@
                 striker: String(raw.striker || ''),
                 nonStriker: String(raw.nonStriker || ''),
                 bowler: String(raw.bowler || ''),
+                lastOverBowler: String(raw.lastOverBowler || ''),
+                freeHit: Boolean(raw.freeHit),
                 batters: (raw.batters && typeof raw.batters === 'object') ? raw.batters : {},
                 bowlers: (raw.bowlers && typeof raw.bowlers === 'object') ? raw.bowlers : {},
                 recentBalls: Array.isArray(raw.recentBalls) ? raw.recentBalls : [],
@@ -975,11 +997,21 @@
             return count;
         }
 
+        function isBatterOutInInnings(inn, playerName) {
+            const clean = normCleanName(playerName);
+            if (!clean || !inn || !inn.batters) return false;
+            return Object.entries(inn.batters).some(([n, st]) => normCleanName(n) === clean && Boolean(st && st.out));
+        }
+
         function checkSixOverBowlerLimit(m, inn, bowlerName) {
             if (!bowlerName) return '';
             const maxOvers = Number(m.maxOvers) || 6;
             const bStat = (inn.bowlers && inn.bowlers[bowlerName]) || { balls: 0 };
             const bowledBalls = Number(bStat.balls) || 0;
+            // Official Cricket Rule: No bowler can bowl two consecutive overs
+            if ((Number(inn.balls) || 0) > 0 && (Number(inn.balls) || 0) % 6 === 0 && inn.lastOverBowler && normCleanName(inn.lastOverBowler) === normCleanName(bowlerName)) {
+                return 'Cricket Rule: ' + bowlerName + ' bowled the previous over and cannot bowl two consecutive overs.';
+            }
             if (maxOvers <= 6) {
                 if (bowledBalls >= 12) return bowlerName + ' has already completed the maximum 2.0 overs allowed in a 6-over match.';
                 if (bowledBalls >= 6 && getTwoOverBowlersCount(inn, bowlerName) >= 2) {
@@ -1862,16 +1894,28 @@
                     if (isBowl) {
                         const bStat = (inn.bowlers && inn.bowlers[p.name]) || { balls: 0, runs: 0, wickets: 0 };
                         const limitErr = checkSixOverBowlerLimit(m, inn, p.name);
+                        const isPrevOver = (Number(inn.balls) || 0) > 0 && (Number(inn.balls) || 0) % 6 === 0 && inn.lastOverBowler && normCleanName(inn.lastOverBowler) === normCleanName(p.name);
                         statLine = formatOvers(bStat.balls) + ' ov • ' + (bStat.runs || 0) + 'R • ' + (bStat.wickets || 0) + 'W';
                         if (limitErr) {
                             disabled = true;
-                            statusTag = '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">LIMIT</span>';
+                            statusTag = isPrevOver
+                                ? '<span class="bg-amber-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">PREV OV</span>'
+                                : '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">LIMIT</span>';
                         }
                     } else {
                         const bt = (inn.batters && inn.batters[p.name]) || null;
+                        const alreadyOut = isBatterOutInInnings(inn, p.name);
+                        const otherEnd = role === 'STRIKER' ? inn.nonStriker : inn.striker;
+                        const atOtherEnd = otherEnd && normCleanName(otherEnd) === normCleanName(p.name);
                         if (bt) {
-                            statLine = (bt.runs || 0) + '(' + (bt.balls || 0) + ')' + (bt.out ? ' • OUT' : '');
-                            if (bt.out) statusTag = '<span class="bg-red-800 text-red-100 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">OUT</span>';
+                            statLine = (bt.runs || 0) + '(' + (bt.balls || 0) + ')' + (alreadyOut ? ' • OUT' : '');
+                        }
+                        if (alreadyOut) {
+                            disabled = true;
+                            statusTag = '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">OUT</span>';
+                        } else if (atOtherEnd) {
+                            disabled = true;
+                            statusTag = '<span class="bg-blue-700 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">AT CREASE</span>';
                         }
                     }
 
@@ -1901,20 +1945,28 @@
             if (activeSheetRole === 'BOWLER') {
                 const limitErr = checkSixOverBowlerLimit(m, inn, playerName);
                 if (limitErr) {
-                    showNotice(limitErr, '6-Over Bowler Limit');
+                    showNotice(limitErr, 'Bowler Not Eligible');
                     return;
                 }
                 inn.bowler = playerName;
-            } else if (activeSheetRole === 'STRIKER') {
-                if (inn.nonStriker && inn.nonStriker === playerName) {
-                    inn.nonStriker = inn.striker || '';
+            } else if (activeSheetRole === 'STRIKER' || activeSheetRole === 'NONSTRIKER') {
+                if (isBatterOutInInnings(inn, playerName)) {
+                    showNotice('Cricket Rule: ' + playerName + ' is already OUT in this innings and cannot bat again.', 'Batter Already Out');
+                    return;
                 }
-                inn.striker = playerName;
-            } else if (activeSheetRole === 'NONSTRIKER') {
-                if (inn.striker && inn.striker === playerName) {
-                    inn.striker = inn.nonStriker || '';
+                if (activeSheetRole === 'STRIKER') {
+                    if (inn.nonStriker && normCleanName(inn.nonStriker) === normCleanName(playerName)) {
+                        showNotice(playerName + ' is already at the Non-Striker end. Use Swap Strike instead.', 'Already at Crease');
+                        return;
+                    }
+                    inn.striker = playerName;
+                } else {
+                    if (inn.striker && normCleanName(inn.striker) === normCleanName(playerName)) {
+                        showNotice(playerName + ' is already at the Striker end. Use Swap Strike instead.', 'Already at Crease');
+                        return;
+                    }
+                    inn.nonStriker = playerName;
                 }
-                inn.nonStriker = playerName;
             }
             closeChPlayerSheet();
             await saveMatchToDatabase(m);
@@ -1959,17 +2011,13 @@
         window.openChWicketSheet = function () {
             if (!isAdmin) return;
             const m = getMatchObj(selectedMatchId);
-            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const batIsA = normCleanName(inn.battingTeam) === normCleanName(m.teamA);
-            const batRoster = batIsA
-                ? getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId)
-                : getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId);
-            const bowlRoster = batIsA
-                ? getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId)
-                : getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId);
-
-            selectedWicketType = 'Caught';
+            selectedWicketType = inn.freeHit ? 'Run Out' : 'Caught';
             renderChWicketTypeGrid();
+
+            const delSel = document.getElementById('ch-wicket-delivery');
+            if (delSel) delSel.value = 'LEGAL';
+            const runSel = document.getElementById('ch-wicket-runs');
+            if (runSel) runSel.value = '0';
 
             const whoSel = document.getElementById('ch-wicket-who');
             if (whoSel) {
@@ -1986,7 +2034,11 @@
 
             const nextSel = document.getElementById('ch-wicket-nextbat');
             if (nextSel) {
-                const avail = batRoster.filter(p => p.name !== inn.striker && p.name !== inn.nonStriker && !(inn.batters[p.name] && inn.batters[p.name].out));
+                const avail = batRoster.filter(p =>
+                    normCleanName(p.name) !== normCleanName(inn.striker) &&
+                    normCleanName(p.name) !== normCleanName(inn.nonStriker) &&
+                    !isBatterOutInInnings(inn, p.name)
+                );
                 nextSel.innerHTML = '<option value="">-- Pick Next Batter Later --</option>' +
                     avail.map(p => '<option value="' + escapeHtml(p.name) + '">' + escapeHtml(p.name) + '</option>').join('');
             }
@@ -2012,11 +2064,33 @@
         };
 
         window.confirmChWicket = async function () {
+            const m = getMatchObj(selectedMatchId);
+            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+            const deliveryType = document.getElementById('ch-wicket-delivery')?.value || 'LEGAL';
+            const runsBeforeOut = parseInt(document.getElementById('ch-wicket-runs')?.value, 10) || 0;
             const whoOut = document.getElementById('ch-wicket-who')?.value || '';
             const fielder = document.getElementById('ch-wicket-fielder')?.value || '';
             const nextBat = document.getElementById('ch-wicket-nextbat')?.value || '';
+
+            // Enforce Cricket Laws for Free Hit, No-Ball & Wide dismissals
+            if (inn.freeHit && selectedWicketType !== 'Run Out') {
+                showNotice('Cricket Rule (FREE HIT): On a Free Hit, a batter can ONLY be dismissed by Run Out.', 'Free Hit Rule');
+                return;
+            }
+            if (deliveryType === 'NB' && selectedWicketType !== 'Run Out') {
+                showNotice('Cricket Rule (NO BALL): On a No Ball, a batter can ONLY be dismissed by Run Out.', 'No-Ball Rule');
+                return;
+            }
+            if (deliveryType === 'WD' && !['Run Out', 'Stumped', 'Hit Wicket'].includes(selectedWicketType)) {
+                showNotice('Cricket Rule (WIDE): On a Wide ball, only Stumped, Run Out, or Hit Wicket is allowed.', 'Wide Ball Rule');
+                return;
+            }
+            if (nextBat && isBatterOutInInnings(inn, nextBat)) {
+                showNotice('Cricket Rule: ' + nextBat + ' is already OUT and cannot bat again.', 'Batter Already Out');
+                return;
+            }
             closeChWicketSheet();
-            await scRecordBall('WICKET', 0, { kind: selectedWicketType, whoOut, fielder, nextBat });
+            await scRecordBall('WICKET', runsBeforeOut, { kind: selectedWicketType, whoOut, fielder, nextBat, deliveryType });
         };
 
         // --- BALL-BY-BALL SCORING ENGINE ---
@@ -2039,20 +2113,26 @@
                 openChPlayerSheet('STRIKER');
                 return;
             }
+            if (isBatterOutInInnings(inn, inn.striker)) {
+                inn.striker = '';
+                openChPlayerSheet('STRIKER');
+                return;
+            }
             if (!inn.bowler) {
                 openChPlayerSheet('BOWLER');
                 return;
             }
             const limitErr = checkSixOverBowlerLimit(m, inn, inn.bowler);
             if (limitErr) {
-                showNotice(limitErr, '6-Over Bowler Limit');
+                showNotice(limitErr, 'Bowler Not Eligible');
                 return;
             }
 
             const snap = JSON.parse(JSON.stringify({
                 runs: inn.runs, wickets: inn.wickets, balls: inn.balls,
                 extras: inn.extras, striker: inn.striker, nonStriker: inn.nonStriker,
-                bowler: inn.bowler, batters: inn.batters, bowlers: inn.bowlers, recentBalls: inn.recentBalls
+                bowler: inn.bowler, lastOverBowler: inn.lastOverBowler || '', freeHit: Boolean(inn.freeHit),
+                batters: inn.batters, bowlers: inn.bowlers, recentBalls: inn.recentBalls
             }));
             inn.ballLog = Array.isArray(inn.ballLog) ? inn.ballLog.slice(-39) : [];
             inn.ballLog.push(snap);
@@ -2076,6 +2156,7 @@
                 bwl.runs += r;
                 bwl.balls += 1;
                 inn.balls += 1;
+                inn.freeHit = false;
                 if (r % 2 === 1 && inn.nonStriker) {
                     const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
                 }
@@ -2085,6 +2166,7 @@
                 inn.runs += total;
                 inn.extras.wd = (inn.extras.wd || 0) + total;
                 bwl.runs += total;
+                // Wide does NOT consume a Free Hit and does NOT count as a ball faced
                 tag = r > 0 ? ('WD+' + r) : 'WD';
                 if (r % 2 === 1 && inn.nonStriker) {
                     const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
@@ -2095,9 +2177,11 @@
                 inn.runs += total;
                 inn.extras.nb = (inn.extras.nb || 0) + 1;
                 bat.runs += r;
+                bat.balls += 1; // Cricket Law: No-Ball counts as ball faced by batter
                 if (r === 4) bat.fours += 1;
                 if (r === 6) bat.sixes += 1;
                 bwl.runs += total;
+                inn.freeHit = true; // Next legal delivery is a Free Hit
                 tag = r > 0 ? ('NB+' + r) : 'NB';
                 if (r % 2 === 1 && inn.nonStriker) {
                     const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
@@ -2110,34 +2194,67 @@
                 bat.balls += 1;
                 bwl.balls += 1;
                 inn.balls += 1;
+                inn.freeHit = false;
                 tag = type === 'BYE' ? ('B' + extraRuns) : ('LB' + extraRuns);
                 if (extraRuns % 2 === 1 && inn.nonStriker) {
                     const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
                 }
             } else if (type === 'WICKET') {
                 const meta = wicketMeta || {};
+                const delType = meta.deliveryType || 'LEGAL';
+                const kind = meta.kind || 'Out';
                 const outName = meta.whoOut || inn.striker;
                 if (!inn.batters[outName]) inn.batters[outName] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: 'not out' };
                 const outBat = inn.batters[outName];
                 inn.wickets = Math.min(10, inn.wickets + 1);
-                bat.balls += 1;
+
+                // Runs completed before Run Out + Wide/No-Ball penalty
+                if (delType === 'WD') {
+                    legalBall = false;
+                    const wdTotal = 1 + r;
+                    inn.runs += wdTotal;
+                    inn.extras.wd = (inn.extras.wd || 0) + wdTotal;
+                    bwl.runs += wdTotal;
+                } else if (delType === 'NB') {
+                    legalBall = false;
+                    inn.runs += 1 + r;
+                    inn.extras.nb = (inn.extras.nb || 0) + 1;
+                    bat.runs += r;
+                    bat.balls += 1;
+                    bwl.runs += 1 + r;
+                    inn.freeHit = true;
+                } else {
+                    inn.runs += r;
+                    if (r > 0) {
+                        bat.runs += r;
+                        bwl.runs += r;
+                    }
+                    bat.balls += 1;
+                    bwl.balls += 1;
+                    inn.balls += 1;
+                    inn.freeHit = false;
+                }
+
                 outBat.out = true;
-                const kind = meta.kind || 'Out';
                 const fld = meta.fielder ? (' ' + meta.fielder) : '';
                 outBat.dismissal = kind === 'Run Out'
                     ? ('run out' + (fld ? ' (' + meta.fielder + ')' : ''))
                     : (kind.toLowerCase() + (fld ? ' (' + meta.fielder + ')' : '') + ' b ' + inn.bowler);
-                bwl.balls += 1;
-                if (kind !== 'Run Out') bwl.wickets += 1;
-                inn.balls += 1;
-                tag = 'W';
-                if (outName === inn.striker) inn.striker = meta.nextBat || '';
-                else if (outName === inn.nonStriker) inn.nonStriker = meta.nextBat || '';
+
+                // Bowler gets wicket unless it's a Run Out or No-Ball
+                if (kind !== 'Run Out' && delType !== 'NB') bwl.wickets += 1;
+
+                tag = delType === 'WD' ? 'WD+W' : (delType === 'NB' ? 'NB+W' : (r > 0 ? (r + '+W') : 'W'));
+                const incoming = (inn.wickets >= 10) ? '' : (meta.nextBat || '');
+                if (normCleanName(outName) === normCleanName(inn.striker)) inn.striker = incoming;
+                else if (normCleanName(outName) === normCleanName(inn.nonStriker)) inn.nonStriker = incoming;
             }
 
             let overCompleted = false;
             if (legalBall && inn.balls > 0 && inn.balls % 6 === 0) {
                 overCompleted = true;
+                inn.lastOverBowler = inn.bowler;
+                inn.bowler = ''; // Force selecting a different bowler for the next over
                 if (inn.striker && inn.nonStriker) {
                     const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
                 }
@@ -2280,6 +2397,7 @@
                         '<div class="space-y-1 min-w-0">' +
                             '<div class="flex flex-wrap items-center gap-2">' +
                                 statusBadge +
+                                (inn.freeHit ? '<span class="bg-amber-500 text-premium-950 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full animate-bounce">⚡ FREE HIT</span>' : '') +
                                 '<span class="text-[11px] font-extrabold uppercase text-spl-gold">' + escapeHtml(m.group) + ' • ' + escapeHtml(m.label) + ' • ' + escapeHtml(m.date) + ' • ' + maxOvers + ' Overs</span>' +
                             '</div>' +
                             '<h2 class="font-oswald text-2xl sm:text-3xl font-extrabold uppercase text-white leading-tight">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</h2>' +
