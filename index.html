@@ -1700,7 +1700,7 @@
             return {
                 id: def.id, day: def.day, date: def.date, group: def.group, label: def.label,
                 teamA: def.teamA, teamB: def.teamB, teamAId: '', teamBId: '',
-                maxOvers: 8, status: 'UPCOMING', tossNote: '', resultNote: '', mom: '',
+                maxOvers: 6, status: 'UPCOMING', tossWinner: '', tossDecision: '', tossNote: '', resultNote: '', mom: '',
                 currentInnings: 1, playingXIA: [], playingXIB: [], outsidePlayersA: [], outsidePlayersB: [],
                 innings1: createEmptyInnings(def.teamA, def.teamB),
                 innings2: createEmptyInnings(def.teamB, def.teamA),
@@ -1708,31 +1708,39 @@
             };
         }
 
+        function normalizeInnings(raw, fallbackBat, fallbackBowl) {
+            const base = createEmptyInnings(fallbackBat, fallbackBowl);
+            if (!raw || typeof raw !== 'object') return base;
+            return {
+                battingTeam: raw.battingTeam || base.battingTeam,
+                bowlingTeam: raw.bowlingTeam || base.bowlingTeam,
+                runs: Number(raw.runs) || 0,
+                wickets: Number(raw.wickets) || 0,
+                balls: Number(raw.balls) || 0,
+                extras: Object.assign({ wd: 0, nb: 0, b: 0, lb: 0 }, raw.extras || {}),
+                striker: String(raw.striker || ''),
+                nonStriker: String(raw.nonStriker || ''),
+                bowler: String(raw.bowler || ''),
+                batters: (raw.batters && typeof raw.batters === 'object') ? raw.batters : {},
+                bowlers: (raw.bowlers && typeof raw.bowlers === 'object') ? raw.bowlers : {},
+                recentBalls: Array.isArray(raw.recentBalls) ? raw.recentBalls : [],
+                ballLog: Array.isArray(raw.ballLog) ? raw.ballLog : []
+            };
+        }
+
         function getMatchObj(matchId) {
             const def = DEFAULT_MATCHES.find(d => d.id === matchId) || DEFAULT_MATCHES[0];
-            const saved = scorecardsMap[def.id];
-            if (!saved) {
+            if (!scorecardsMap[def.id]) {
                 scorecardsMap[def.id] = createDefaultMatchState(def);
-                return scorecardsMap[def.id];
             }
-            const m = Object.assign({}, createDefaultMatchState(def), saved, {
-                innings1: Object.assign({}, createEmptyInnings(saved.teamA || def.teamA, saved.teamB || def.teamB), saved.innings1 || {}),
-                innings2: Object.assign({}, createEmptyInnings(saved.teamB || def.teamB, saved.teamA || def.teamA), saved.innings2 || {})
-            });
-            if (!m.innings1.extras) m.innings1.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
-            if (!m.innings2.extras) m.innings2.extras = { wd: 0, nb: 0, b: 0, lb: 0 };
-            if (!m.innings1.batters) m.innings1.batters = {};
-            if (!m.innings2.batters) m.innings2.batters = {};
-            if (!m.innings1.bowlers) m.innings1.bowlers = {};
-            if (!m.innings2.bowlers) m.innings2.bowlers = {};
-            if (!Array.isArray(m.innings1.recentBalls)) m.innings1.recentBalls = [];
-            if (!Array.isArray(m.innings2.recentBalls)) m.innings2.recentBalls = [];
-            if (!Array.isArray(m.innings1.ballLog)) m.innings1.ballLog = [];
-            if (!Array.isArray(m.innings2.ballLog)) m.innings2.ballLog = [];
-            if (!Array.isArray(m.playingXIA)) m.playingXIA = [];
-            if (!Array.isArray(m.playingXIB)) m.playingXIB = [];
-            if (!Array.isArray(m.outsidePlayersA)) m.outsidePlayersA = [];
-            if (!Array.isArray(m.outsidePlayersB)) m.outsidePlayersB = [];
+            const m = scorecardsMap[def.id];
+            m.maxOvers = Number(m.maxOvers) || 6;
+            m.playingXIA = Array.isArray(m.playingXIA) ? m.playingXIA : [];
+            m.playingXIB = Array.isArray(m.playingXIB) ? m.playingXIB : [];
+            m.outsidePlayersA = Array.isArray(m.outsidePlayersA) ? m.outsidePlayersA : [];
+            m.outsidePlayersB = Array.isArray(m.outsidePlayersB) ? m.outsidePlayersB : [];
+            m.innings1 = normalizeInnings(m.innings1, m.teamA, m.teamB);
+            m.innings2 = normalizeInnings(m.innings2, m.teamB, m.teamA);
             return m;
         }
 
@@ -1743,102 +1751,188 @@
 
         function calcRunRate(runs, balls) {
             const b = Number(balls) || 0;
-            return b <= 0 ? '0.00' : ((Number(runs) || 0) / (b / 6)).toFixed(2);
+            if (b <= 0) return '0.00';
+            return ((Number(runs) || 0) / (b / 6)).toFixed(2);
         }
 
-        function cleanTeamTokens(str) {
-            return String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-                .filter(w => w.length >= 2 && !['xi', '11', 'fc', 'cc', 'club', 'team', 'the', 'of'].includes(w));
+        function getTwoOverBowlersCount(inn, excludeName) {
+            const bowlers = (inn && inn.bowlers) || {};
+            let count = 0;
+            Object.keys(bowlers).forEach(name => {
+                if (excludeName && name === excludeName) return;
+                if ((Number(bowlers[name] && bowlers[name].balls) || 0) > 6) count += 1;
+            });
+            return count;
         }
 
-        function findTeamByName(teamName, explicitTeamId) {
+        function checkSixOverBowlerLimit(m, inn, bowlerName) {
+            if (!bowlerName) return '';
+            const maxOvers = Number(m.maxOvers) || 6;
+            const bStat = (inn.bowlers && inn.bowlers[bowlerName]) || { balls: 0 };
+            const bowledBalls = Number(bStat.balls) || 0;
+            if (maxOvers <= 6) {
+                if (bowledBalls >= 12) {
+                    return bowlerName + ' has already completed the maximum 2.0 overs allowed in a 6-over match.';
+                }
+                if (bowledBalls >= 6 && getTwoOverBowlersCount(inn, bowlerName) >= 2) {
+                    return '6-Over Rule: Maximum 2 bowlers can bowl 2 overs each. ' + bowlerName + ' is capped at 1.0 over.';
+                }
+            }
+            return '';
+        }
+
+        function normCleanName(val) {
+            return String(val == null ? '' : val).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+
+        function findTeamByNameOrId(name, linkedId) {
             const teams = getOfficialTeamsList();
-            if (explicitTeamId) {
-                const byId = teams.find(t => normalizeTeamKey(t.id) === normalizeTeamKey(explicitTeamId));
+            if (linkedId) {
+                const byId = teams.find(t => normalizeTeamKey(t.id) === normalizeTeamKey(linkedId));
                 if (byId) return byId;
             }
-            const rawTarget = String(teamName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            if (!rawTarget) return null;
-            const exact = teams.find(t => {
-                const tid = String(t.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                const tname = String(t.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-                return (tid && tid === rawTarget) || (tname && tname === rawTarget);
-            });
-            if (exact) return exact;
-
-            const targetTokens = cleanTeamTokens(teamName);
-            let bestTeam = null, bestScore = 0;
-            for (const t of teams) {
-                const tTokens = cleanTeamTokens((t.name || '') + ' ' + (t.id || ''));
-                let matches = 0;
-                for (const tk of targetTokens) {
-                    if (tTokens.some(tt => tt === tk || (tk.length >= 4 && tt.startsWith(tk.slice(0, 4))))) matches++;
-                }
-                if (matches > bestScore) { bestScore = matches; bestTeam = t; }
+            const cleanTarget = normCleanName(name);
+            if (!cleanTarget) return null;
+            let found = teams.find(t => normCleanName(t.name) === cleanTarget || normCleanName(t.id) === cleanTarget);
+            if (found) return found;
+            const tokens = cleanTarget.split(' ').filter(w => w.length >= 3);
+            if (tokens.length > 0) {
+                found = teams.find(t => {
+                    const tn = normCleanName(t.name);
+                    return tokens.every(tok => tn.includes(tok)) || tn.includes(cleanTarget) || cleanTarget.includes(tn);
+                });
             }
-            return bestScore >= 1 ? bestTeam : null;
+            return found || null;
         }
 
-        function getTeamRosterDetails(teamName, outsideList, explicitTeamId) {
-            const matchedTeam = findTeamByName(teamName, explicitTeamId);
-            const roster = [];
+        function getTeamRosterDetails(teamName, outsideList, linkedTeamId) {
+            const list = [];
+            const seen = new Set();
+            const matchedTeam = findTeamByNameOrId(teamName, linkedTeamId);
             if (matchedTeam) {
-                getTeamStats(matchedTeam.id).boughtEntries.forEach(([pid, info]) => {
+                const st = getTeamStats(matchedTeam.id);
+                st.boughtEntries.forEach(([pid, info]) => {
                     const pl = approvedPlayers.find(p => String(p.id) === String(pid)) || info;
-                    roster.push({
-                        id: String(pid), name: info.playerName || pl.name || 'Player',
-                        srNo: info.srNo || pl.srNo || '', skill: info.skill || pl.skill || 'Player',
-                        photo: resolvePlayerPhoto(pl) || '', u19: isU19Player(pl), isOutside: false
+                    const pName = String(info.playerName || pl.name || '').trim();
+                    if (!pName) return;
+                    const key = pName.toLowerCase();
+                    if (seen.has(key)) return;
+                    seen.add(key);
+                    list.push({
+                        name: pName,
+                        srNo: info.srNo || pl.srNo || '',
+                        skill: info.skill || pl.skill || 'Player',
+                        photo: resolvePlayerPhoto(pl),
+                        u19: isU19Player(pl),
+                        outside: false
                     });
                 });
             }
-            (outsideList || []).forEach(op => {
-                if (op && op.name) roster.push({ id: op.id || ('OUT_' + op.name), name: op.name, srNo: 'OUTSIDE', skill: op.skill || 'Outside Player', photo: '', u19: false, isOutside: true });
+            (outsideList || []).forEach(name => {
+                const clean = String(name || '').trim();
+                if (!clean) return;
+                const key = clean.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                list.push({ name: clean, srNo: 'OUT', skill: 'Outside Player', photo: '', u19: false, outside: true });
             });
-            return roster;
+            return list;
         }
 
-        async function saveMatchToDatabase(matchObj) {
-            matchObj.updatedAt = Date.now();
-            scorecardsMap[matchObj.id] = matchObj;
+        async function saveMatchToDatabase(m) {
+            m.updatedAt = Date.now();
+            scorecardsMap[m.id] = m;
             renderScorecardCenter();
-            const restUrl = DATA_REST + '/scorecards/' + encodeURIComponent(matchObj.id);
-            const fields = {};
-            for (const k in matchObj) fields[k] = encodeRestVal(matchObj[k]);
-            if (db && firestoreMod) {
-                try {
-                    await firestoreMod.setDoc(firestoreMod.doc(db, 'artifacts', myAppId, 'public', 'data', 'scorecards', matchObj.id), matchObj);
+            updateHeroLiveBadge();
+            try {
+                if (db && firestoreMod && firestoreMod.setDoc && firestoreMod.doc) {
+                    await firestoreMod.setDoc(
+                        firestoreMod.doc(db, 'artifacts', myAppId, 'public', 'data', 'scorecards', m.id),
+                        m
+                    );
                     return;
-                } catch (err) {}
+                }
+            } catch (e) {
+                console.warn('SDK scorecard save fallback to REST:', e);
             }
             try {
-                await fetchWithTimeout(restUrl, 8000, {
-                    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+                const fields = {};
+                Object.keys(m).forEach(k => { fields[k] = encodeRestVal(m[k]); });
+                await fetchWithTimeout(DATA_REST + '/scorecards/' + encodeURIComponent(m.id), 9000, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ fields })
                 });
-            } catch (err) {}
+            } catch (err) {
+                console.warn('REST scorecard save failed:', err);
+            }
         }
 
-        window.openScorecardCenter = function () {
+        window.syncScorecardsNow = async function () {
+            try {
+                const res = await fetchWithTimeout(DATA_REST + '/scorecards?pageSize=50', 8000);
+                if (res && res.ok) {
+                    const data = await res.json();
+                    (data.documents || []).forEach(docItem => {
+                        const docId = docItem.name.split('/').pop();
+                        const parsed = {};
+                        const fields = docItem.fields || {};
+                        for (const k in fields) parsed[k] = decodeRestVal(fields[k]);
+                        const def = DEFAULT_MATCHES.find(d => d.id === docId);
+                        const base = def ? createDefaultMatchState(def) : createDefaultMatchState({ id: docId, day: 'DAY1', date: '', group: '', label: docId, teamA: 'Team A', teamB: 'Team B' });
+                        scorecardsMap[docId] = Object.assign(base, parsed, { id: docId });
+                    });
+                }
+            } catch (err) {
+                console.warn('Scorecard sync warning:', err);
+            }
+            updateHeroLiveBadge();
+            const modal = document.getElementById('scorecard-center-modal');
+            if (modal && !modal.classList.contains('hidden')) {
+                renderScorecardCenter();
+            }
+        };
+
+        function updateHeroLiveBadge() {
+            const badge = document.getElementById('hero-live-match-badge');
+            if (!badge) return;
+            const liveMatch = DEFAULT_MATCHES.map(d => getMatchObj(d.id)).find(m => m.status === 'LIVE');
+            if (liveMatch) {
+                const inn = liveMatch.currentInnings === 2 ? liveMatch.innings2 : liveMatch.innings1;
+                badge.textContent = 'LIVE: ' + inn.battingTeam + ' ' + inn.runs + '/' + inn.wickets + ' (' + formatOvers(inn.balls) + ')';
+            } else {
+                badge.textContent = 'ALL 13 MATCHES';
+            }
+        }
+
+        function updateScorecardAdminUI() {
+            document.getElementById('sc-admin-login-btn')?.classList.toggle('hidden', isScorecardAdmin);
+            document.getElementById('sc-admin-logout-btn')?.classList.toggle('hidden', !isScorecardAdmin);
+        }
+
+        window.openScorecardCenter = function (matchId) {
+            if (matchId) selectedMatchId = matchId;
+            updateScorecardAdminUI();
             document.getElementById('scorecard-center-modal')?.classList.remove('hidden');
             renderScorecardCenter();
-            loadAllScorecards();
-            if (scorecardPollTimer) clearInterval(scorecardPollTimer);
-            scorecardPollTimer = setInterval(() => {
-                if (!isScorecardAdmin) loadAllScorecards();
-            }, 5000);
+            syncScorecardsNow();
+            if (!scorecardPollTimer) {
+                scorecardPollTimer = setInterval(() => {
+                    const modal = document.getElementById('scorecard-center-modal');
+                    if (modal && !modal.classList.contains('hidden') && !isScorecardAdmin) {
+                        syncScorecardsNow();
+                    }
+                }, 10000);
+            }
         };
 
         window.closeScorecardCenter = function () {
             document.getElementById('scorecard-center-modal')?.classList.add('hidden');
-            if (scorecardPollTimer) { clearInterval(scorecardPollTimer); scorecardPollTimer = null; }
         };
-
-        window.syncScorecardsNow = function () { loadAllScorecards(); };
 
         window.openScorecardAdminLogin = function () {
             document.getElementById('scorecard-admin-login-modal')?.classList.remove('hidden');
-            document.getElementById('sc-admin-user')?.focus();
+            setTimeout(() => document.getElementById('sc-admin-user')?.focus(), 80);
         };
 
         window.closeScorecardAdminLogin = function () {
@@ -1846,27 +1940,26 @@
         };
 
         window.handleScorecardAdminLogin = function (e) {
-            e.preventDefault();
-            const u = (document.getElementById('sc-admin-user')?.value || '').trim();
+            if (e) e.preventDefault();
+            const u = (document.getElementById('sc-admin-user')?.value || '').trim().toLowerCase();
             const p = (document.getElementById('sc-admin-pass')?.value || '').trim();
-            if (u === 'admin' && p === '1234') {
+            if ((u === 'admin' && p === '1234') || (u === 'spladmin' && p === 'spl2026')) {
                 isScorecardAdmin = true;
                 try { localStorage.setItem(SC_ADMIN_KEY, '1'); } catch (err) {}
-                document.getElementById('sc-admin-user').value = '';
-                document.getElementById('sc-admin-pass').value = '';
                 closeScorecardAdminLogin();
+                updateScorecardAdminUI();
                 renderScorecardCenter();
-                showNotice('Admin Live Scoring unlocked! You can now pick Playing XI and score ball-by-ball.', 'Scorer Mode Active');
+                showNotice('Admin Live Scorer Mode Unlocked!', 'Scorer Ready');
             } else {
-                showNotice('Invalid Admin Username or Password.', 'Access Denied');
+                showNotice('Invalid Admin username or password.', 'Login Failed');
             }
         };
 
         window.logoutScorecardAdmin = function () {
             isScorecardAdmin = false;
             try { localStorage.removeItem(SC_ADMIN_KEY); } catch (err) {}
+            updateScorecardAdminUI();
             renderScorecardCenter();
-            showNotice('Exited Admin Scorer Mode.', 'Logged Out');
         };
 
         window.setScorecardDayFilter = function (day) {
@@ -1888,7 +1981,7 @@
             renderScorecardCenter();
         };
 
-        window.setScorecardInningsTab = function (innNum) {
+        window.scSetScorecardInningsTab = function (innNum) {
             activeInningsTab = innNum === 2 ? 2 : 1;
             renderScorecardCenter();
         };
@@ -1896,106 +1989,175 @@
         window.scLinkFranchiseToSide = async function (side, teamId) {
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
-            const teamObj = getOfficialTeamsList().find(t => String(t.id) === String(teamId));
+            const tObj = getOfficialTeamsList().find(t => String(t.id) === String(teamId));
             if (side === 'A') {
-                m.teamAId = teamObj ? teamObj.id : '';
-                if (teamObj) {
-                    const oldA = m.teamA; m.teamA = teamObj.name || teamObj.id;
-                    if (m.innings1.battingTeam === oldA) m.innings1.battingTeam = m.teamA;
-                    if (m.innings1.bowlingTeam === oldA) m.innings1.bowlingTeam = m.teamA;
-                    if (m.innings2.battingTeam === oldA) m.innings2.battingTeam = m.teamA;
-                    if (m.innings2.bowlingTeam === oldA) m.innings2.bowlingTeam = m.teamA;
+                m.teamAId = teamId || '';
+                if (tObj && tObj.name) {
+                    const oldName = m.teamA;
+                    m.teamA = tObj.name;
+                    if (m.innings1.battingTeam === oldName) m.innings1.battingTeam = tObj.name;
+                    if (m.innings1.bowlingTeam === oldName) m.innings1.bowlingTeam = tObj.name;
+                    if (m.innings2.battingTeam === oldName) m.innings2.battingTeam = tObj.name;
+                    if (m.innings2.bowlingTeam === oldName) m.innings2.bowlingTeam = tObj.name;
                 }
             } else {
-                m.teamBId = teamObj ? teamObj.id : '';
-                if (teamObj) {
-                    const oldB = m.teamB; m.teamB = teamObj.name || teamObj.id;
-                    if (m.innings1.battingTeam === oldB) m.innings1.battingTeam = m.teamB;
-                    if (m.innings1.bowlingTeam === oldB) m.innings1.bowlingTeam = m.teamB;
-                    if (m.innings2.battingTeam === oldB) m.innings2.battingTeam = m.teamB;
-                    if (m.innings2.bowlingTeam === oldB) m.innings2.bowlingTeam = m.teamB;
+                m.teamBId = teamId || '';
+                if (tObj && tObj.name) {
+                    const oldName = m.teamB;
+                    m.teamB = tObj.name;
+                    if (m.innings1.battingTeam === oldName) m.innings1.battingTeam = tObj.name;
+                    if (m.innings1.bowlingTeam === oldName) m.innings1.bowlingTeam = tObj.name;
+                    if (m.innings2.battingTeam === oldName) m.innings2.battingTeam = tObj.name;
+                    if (m.innings2.bowlingTeam === oldName) m.innings2.bowlingTeam = tObj.name;
                 }
             }
             await saveMatchToDatabase(m);
         };
 
-        window.scTogglePlayingXIPlayer = async function (side, playerId) {
-            if (!isScorecardAdmin) return;
+        window.scTogglePlayingXI = async function (side, playerName) {
+            if (!isScorecardAdmin || !playerName) return;
             const m = getMatchObj(selectedMatchId);
-            const teamName = side === 'A' ? m.teamA : m.teamB;
-            const explicitId = side === 'A' ? m.teamAId : m.teamBId;
-            const xiKey = side === 'A' ? 'playingXIA' : 'playingXIB';
-            const outKey = side === 'A' ? 'outsidePlayersA' : 'outsidePlayersB';
-            const roster = getTeamRosterDetails(teamName, m[outKey], explicitId);
-            const currentXI = (m[xiKey] || []).slice();
-            const idx = currentXI.findIndex(p => String(p.id) === String(playerId));
-            if (idx !== -1) currentXI.splice(idx, 1);
-            else {
-                if (currentXI.length >= 11) { showNotice('Playing XI already has 11 players!', 'Full'); return; }
-                const found = roster.find(r => String(r.id) === String(playerId));
-                if (found) currentXI.push({ id: found.id, name: found.name, srNo: found.srNo, skill: found.skill, u19: Boolean(found.u19), isOutside: Boolean(found.isOutside) });
+            const key = side === 'A' ? 'playingXIA' : 'playingXIB';
+            const list = Array.isArray(m[key]) ? m[key].slice() : [];
+            const idx = list.indexOf(playerName);
+            if (idx >= 0) {
+                list.splice(idx, 1);
+            } else {
+                if (list.length >= 11) {
+                    showNotice('Playing XI already has 11 players. Remove a player first.', 'Playing XI Full');
+                    return;
+                }
+                list.push(playerName);
             }
-            m[xiKey] = currentXI;
+            m[key] = list;
             await saveMatchToDatabase(m);
         };
 
-        window.scAutoPickPlayingXI = async function (side) {
+        window.scAutoPickXI = async function (side) {
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
-            const teamName = side === 'A' ? m.teamA : m.teamB;
-            const explicitId = side === 'A' ? m.teamAId : m.teamBId;
-            const xiKey = side === 'A' ? 'playingXIA' : 'playingXIB';
-            const outKey = side === 'A' ? 'outsidePlayersA' : 'outsidePlayersB';
-            const roster = getTeamRosterDetails(teamName, m[outKey], explicitId);
+            const roster = side === 'A'
+                ? getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId)
+                : getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId);
             const u19s = roster.filter(p => p.u19);
             const others = roster.filter(p => !p.u19);
-            m[xiKey] = u19s.slice(0, 1).concat(others, u19s.slice(1)).slice(0, 11).map(p => ({ id: p.id, name: p.name, srNo: p.srNo, skill: p.skill, u19: Boolean(p.u19), isOutside: Boolean(p.isOutside) }));
+            const picked = [];
+            if (u19s.length > 0) picked.push(u19s[0].name);
+            others.concat(u19s.slice(1)).forEach(p => {
+                if (picked.length < 11 && !picked.includes(p.name)) picked.push(p.name);
+            });
+            m[side === 'A' ? 'playingXIA' : 'playingXIB'] = picked;
             await saveMatchToDatabase(m);
         };
 
-        window.scClearPlayingXI = async function (side) {
+        window.scClearXI = async function (side) {
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
-            if (side === 'A') m.playingXIA = []; else m.playingXIB = [];
+            m[side === 'A' ? 'playingXIA' : 'playingXIB'] = [];
             await saveMatchToDatabase(m);
         };
 
         window.scAddOutsidePlayer = async function (side) {
             if (!isScorecardAdmin) return;
-            const nameInput = document.getElementById('sc-out-name-' + side);
-            const skillInput = document.getElementById('sc-out-skill-' + side);
-            const pName = (nameInput?.value || '').trim();
-            if (!pName) return;
+            const input = document.getElementById(side === 'A' ? 'sc-outside-A' : 'sc-outside-B');
+            const name = String((input && input.value) || '').trim();
+            if (!name) return;
             const m = getMatchObj(selectedMatchId);
             const outKey = side === 'A' ? 'outsidePlayersA' : 'outsidePlayersB';
             const xiKey = side === 'A' ? 'playingXIA' : 'playingXIB';
-            const np = { id: 'OUT_' + Date.now(), name: pName, srNo: 'OUTSIDE', skill: (skillInput?.value || 'All-Rounder'), u19: false, isOutside: true };
-            m[outKey] = (m[outKey] || []).concat([np]);
-            if ((m[xiKey] || []).length < 11) m[xiKey] = (m[xiKey] || []).concat([np]);
-            if (nameInput) nameInput.value = '';
+            if (!m[outKey].includes(name)) m[outKey].push(name);
+            if (!m[xiKey].includes(name) && m[xiKey].length < 11) m[xiKey].push(name);
+            if (input) input.value = '';
             await saveMatchToDatabase(m);
         };
 
-        window.scQuickSetCrease = async function () {
+        window.scStartMatch = async function () {
+            if (!isScorecardAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            m.maxOvers = 6;
+            if (m.status === 'UPCOMING') {
+                m.status = 'LIVE';
+                await saveMatchToDatabase(m);
+                showNotice(m.label + ' (' + m.teamA + ' vs ' + m.teamB + ') is now LIVE! (6-Over Match)', 'Match Started');
+            }
+        };
+
+        window.scFlipCoin = function () {
+            if (!isScorecardAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            const winSide = Math.random() < 0.5 ? 'A' : 'B';
+            const face = Math.random() < 0.5 ? 'HEADS' : 'TAILS';
+            const sel = document.getElementById('sc-toss-winner');
+            if (sel) sel.value = winSide;
+            const resEl = document.getElementById('sc-toss-coin-result');
+            if (resEl) {
+                resEl.textContent = '🪙 ' + face + ' — ' + (winSide === 'A' ? m.teamA : m.teamB) + ' won the flip!';
+                resEl.classList.remove('hidden');
+            }
+        };
+
+        window.scApplyToss = async function (decision) {
+            if (!isScorecardAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            const winSide = document.getElementById('sc-toss-winner')?.value || 'A';
+            const winnerName = winSide === 'A' ? m.teamA : m.teamB;
+            const dec = decision === 'BOWL' ? 'BOWL' : 'BAT';
+
+            m.maxOvers = 6;
+            m.tossWinner = winnerName;
+            m.tossDecision = dec;
+            m.tossNote = winnerName + ' won the toss & elected to ' + (dec === 'BAT' ? 'bat' : 'bowl') + ' first (6 Overs)';
+
+            const batFirstIsA = (winSide === 'A' && dec === 'BAT') || (winSide === 'B' && dec === 'BOWL');
+            if (batFirstIsA) {
+                m.innings1.battingTeam = m.teamA;
+                m.innings1.bowlingTeam = m.teamB;
+                m.innings2.battingTeam = m.teamB;
+                m.innings2.bowlingTeam = m.teamA;
+            } else {
+                m.innings1.battingTeam = m.teamB;
+                m.innings1.bowlingTeam = m.teamA;
+                m.innings2.battingTeam = m.teamA;
+                m.innings2.bowlingTeam = m.teamB;
+            }
+
+            await saveMatchToDatabase(m);
+            showNotice(m.tossNote + '\n\n1st Innings Batting: ' + m.innings1.battingTeam + '\n1st Innings Bowling: ' + m.innings1.bowlingTeam, 'Toss Saved');
+        };
+
+        window.scSwitchInnings = async function (innNum) {
+            if (!isScorecardAdmin) return;
+            const m = getMatchObj(selectedMatchId);
+            m.currentInnings = innNum === 2 ? 2 : 1;
+            activeInningsTab = m.currentInnings;
+            await saveMatchToDatabase(m);
+        };
+
+        window.scSelectCrease = async function (role, val) {
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const s = (document.getElementById('sc-sel-striker')?.value || '').trim();
-            const ns = (document.getElementById('sc-sel-nonstriker')?.value || '').trim();
-            const bw = (document.getElementById('sc-sel-bowler')?.value || '').trim();
-            if (s) { inn.striker = s; if (!inn.batters[s]) inn.batters[s] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' }; }
-            if (ns) { inn.nonStriker = ns; if (!inn.batters[ns]) inn.batters[ns] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' }; }
-            if (bw) { inn.bowler = bw; if (!inn.bowlers[bw]) inn.bowlers[bw] = { balls: 0, runs: 0, wickets: 0 }; }
-            if (m.status === 'UPCOMING') m.status = 'LIVE';
+            if (role === 'STRIKER') inn.striker = val || '';
+            if (role === 'NONSTRIKER') inn.nonStriker = val || '';
+            if (role === 'BOWLER') {
+                const limitErr = checkSixOverBowlerLimit(m, inn, val);
+                if (limitErr) {
+                    showNotice(limitErr, 'Bowler Quota Reached');
+                    renderScorecardCenter();
+                    return;
+                }
+                inn.bowler = val || '';
+            }
             await saveMatchToDatabase(m);
         };
 
-        window.scSwitchInnings = async function (n) {
+        window.scSwapStrike = async function () {
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
-            m.currentInnings = n === 2 ? 2 : 1;
-            activeInningsTab = m.currentInnings;
-            if (m.status === 'UPCOMING') m.status = 'LIVE';
+            const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
+            const tmp = inn.striker;
+            inn.striker = inn.nonStriker;
+            inn.nonStriker = tmp;
             await saveMatchToDatabase(m);
         };
 
@@ -2003,38 +2165,99 @@
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            if (!inn.striker || !inn.bowler) {
-                showNotice('Please select Striker and Bowler first.', 'Select Players');
+            const maxBalls = (Number(m.maxOvers) || 6) * 6;
+
+            if (inn.balls >= maxBalls) {
+                showNotice('Innings complete (' + (Number(m.maxOvers) || 6) + '.0 overs bowled). Switch to 2nd Innings or finish match.', 'Innings Complete');
                 return;
             }
-            const striker = inn.striker, bowler = inn.bowler;
-            if (!inn.batters[striker]) inn.batters[striker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, howOut: 'not out' };
-            if (!inn.bowlers[bowler]) inn.bowlers[bowler] = { balls: 0, runs: 0, wickets: 0 };
-            const bat = inn.batters[striker], bwl = inn.bowlers[bowler];
-            let legal = true, added = 0, lbl = '', rotate = false;
+            if (!inn.striker || !inn.bowler) {
+                showNotice('Please select both Striker and Bowler before recording a ball.', 'Select Players');
+                return;
+            }
+            const limitErr = checkSixOverBowlerLimit(m, inn, inn.bowler);
+            if (limitErr) {
+                showNotice(limitErr, '6-Over Bowler Limit');
+                return;
+            }
+
+            const snap = JSON.parse(JSON.stringify({
+                runs: inn.runs, wickets: inn.wickets, balls: inn.balls,
+                extras: inn.extras, striker: inn.striker, nonStriker: inn.nonStriker,
+                bowler: inn.bowler, batters: inn.batters, bowlers: inn.bowlers, recentBalls: inn.recentBalls
+            }));
+            inn.ballLog = Array.isArray(inn.ballLog) ? inn.ballLog.slice(-39) : [];
+            inn.ballLog.push(snap);
+
+            if (!inn.batters[inn.striker]) inn.batters[inn.striker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: 'not out' };
+            if (inn.nonStriker && !inn.batters[inn.nonStriker]) inn.batters[inn.nonStriker] = { runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: 'not out' };
+            if (!inn.bowlers[inn.bowler]) inn.bowlers[inn.bowler] = { balls: 0, runs: 0, wickets: 0 };
+
+            const bat = inn.batters[inn.striker];
+            const bwl = inn.bowlers[inn.bowler];
+            const r = Number(runsVal) || 0;
+            let legalBall = true;
+            let tag = String(r);
 
             if (type === 'RUN') {
-                added = Number(runsVal) || 0;
-                bat.runs += added; bat.balls += 1;
-                if (added === 4) bat.fours += 1; if (added === 6) bat.sixes += 1;
-                bwl.balls += 1; bwl.runs += added;
-                inn.runs += added; inn.balls += 1; lbl = String(added);
-                if (added % 2 === 1) rotate = true;
-            } else if (type === 'WD' || type === 'NB') {
-                legal = false; added = 1;
-                inn.runs += 1; bwl.runs += 1;
-                if (type === 'WD') inn.extras.wd += 1; else inn.extras.nb += 1;
-                lbl = type;
+                inn.runs += r;
+                bat.runs += r;
+                bat.balls += 1;
+                if (r === 4) bat.fours += 1;
+                if (r === 6) bat.sixes += 1;
+                bwl.runs += r;
+                bwl.balls += 1;
+                inn.balls += 1;
+                if (r % 2 === 1 && inn.nonStriker) {
+                    const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
+                }
+            } else if (type === 'WD') {
+                legalBall = false;
+                const total = 1 + r;
+                inn.runs += total;
+                inn.extras.wd = (inn.extras.wd || 0) + total;
+                bwl.runs += total;
+                tag = r > 0 ? ('WD+' + r) : 'WD';
+            } else if (type === 'NB') {
+                legalBall = false;
+                const total = 1 + r;
+                inn.runs += total;
+                inn.extras.nb = (inn.extras.nb || 0) + 1;
+                bat.runs += r;
+                bwl.runs += total;
+                tag = r > 0 ? ('NB+' + r) : 'NB';
+            } else if (type === 'BYE' || type === 'LB') {
+                const extraRuns = r || 1;
+                inn.runs += extraRuns;
+                if (type === 'BYE') inn.extras.b = (inn.extras.b || 0) + extraRuns;
+                else inn.extras.lb = (inn.extras.lb || 0) + extraRuns;
+                bat.balls += 1;
+                bwl.balls += 1;
+                inn.balls += 1;
+                tag = type === 'BYE' ? ('B' + extraRuns) : ('LB' + extraRuns);
+                if (extraRuns % 2 === 1 && inn.nonStriker) {
+                    const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
+                }
             } else if (type === 'WICKET') {
-                inn.wickets += 1; inn.balls += 1; bat.balls += 1; bat.out = true; bat.howOut = 'out b ' + bowler;
-                bwl.balls += 1; bwl.wickets += 1; lbl = 'W'; inn.striker = '';
+                inn.wickets = Math.min(10, inn.wickets + 1);
+                bat.balls += 1;
+                bat.out = true;
+                bat.dismissal = 'out b ' + inn.bowler;
+                bwl.balls += 1;
+                bwl.wickets += 1;
+                inn.balls += 1;
+                tag = 'W';
+                inn.striker = '';
             }
 
-            if (type !== 'WICKET' && ((rotate && inn.nonStriker) || (legal && inn.balls % 6 === 0 && inn.nonStriker))) {
-                const tmp = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = tmp;
+            if (legalBall && inn.balls > 0 && inn.balls % 6 === 0 && inn.striker && inn.nonStriker) {
+                const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
             }
-            inn.recentBalls = (inn.recentBalls || []).concat([lbl]).slice(-12);
-            inn.ballLog = (inn.ballLog || []).concat([{ type, runsVal: added, striker, nonStriker: inn.nonStriker, bowler }]).slice(-120);
+
+            inn.recentBalls = Array.isArray(inn.recentBalls) ? inn.recentBalls : [];
+            inn.recentBalls.push(tag);
+            if (inn.recentBalls.length > 18) inn.recentBalls = inn.recentBalls.slice(-18);
+
             if (m.status === 'UPCOMING') m.status = 'LIVE';
             await saveMatchToDatabase(m);
         };
@@ -2043,68 +2266,61 @@
             if (!isScorecardAdmin) return;
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
-            const log = (inn.ballLog || []).slice();
-            if (!log.length) return;
-            const last = log.pop();
-            inn.ballLog = log;
-            inn.recentBalls = (inn.recentBalls || []).slice(0, -1);
-            const bat = inn.batters[last.striker], bwl = inn.bowlers[last.bowler];
-            if (last.type === 'RUN') {
-                inn.runs = Math.max(0, inn.runs - last.runsVal); inn.balls = Math.max(0, inn.balls - 1);
-                if (bat) { bat.runs = Math.max(0, bat.runs - last.runsVal); bat.balls = Math.max(0, bat.balls - 1); }
-                if (bwl) { bwl.balls = Math.max(0, bwl.balls - 1); bwl.runs = Math.max(0, bwl.runs - last.runsVal); }
-            } else if (last.type === 'WD' || last.type === 'NB') {
-                inn.runs = Math.max(0, inn.runs - 1); if (bwl) bwl.runs = Math.max(0, bwl.runs - 1);
-            } else if (last.type === 'WICKET') {
-                inn.wickets = Math.max(0, inn.wickets - 1); inn.balls = Math.max(0, inn.balls - 1);
-                if (bat) { bat.out = false; bat.howOut = 'not out'; bat.balls = Math.max(0, bat.balls - 1); }
-                if (bwl) { bwl.balls = Math.max(0, bwl.balls - 1); bwl.wickets = Math.max(0, bwl.wickets - 1); }
+            if (!Array.isArray(inn.ballLog) || inn.ballLog.length === 0) {
+                showNotice('No ball history available to undo.', 'Nothing to Undo');
+                return;
             }
-            inn.striker = last.striker || '';
+            const prev = inn.ballLog.pop();
+            Object.assign(inn, prev);
             await saveMatchToDatabase(m);
         };
 
         function renderScorecardCenter() {
-            const modal = document.getElementById('scorecard-center-modal');
-            document.getElementById('sc-admin-login-btn')?.classList.toggle('hidden', isScorecardAdmin);
-            document.getElementById('sc-admin-logout-btn')?.classList.toggle('hidden', !isScorecardAdmin);
-
-            const liveCount = Object.values(scorecardsMap).filter(m => m && m.status === 'LIVE').length;
-            const heroBadge = document.getElementById('hero-live-match-badge');
-            if (heroBadge) heroBadge.textContent = liveCount > 0 ? (liveCount + ' MATCH LIVE') : 'ALL 13 MATCHES';
-
-            if (!modal || modal.classList.contains('hidden')) return;
-
-            // 1. Matches Strip
             const strip = document.getElementById('sc-matches-strip');
-            const list = DEFAULT_MATCHES.filter(d => selectedScorecardDay === 'ALL' || d.day === selectedScorecardDay);
             if (strip) {
-                strip.innerHTML = list.map(def => {
+                const filtered = selectedScorecardDay === 'ALL'
+                    ? DEFAULT_MATCHES
+                    : DEFAULT_MATCHES.filter(d => d.day === selectedScorecardDay);
+
+                strip.innerHTML = filtered.map(def => {
                     const m = getMatchObj(def.id);
-                    const isSel = m.id === selectedMatchId;
-                    return '<button type="button" onclick="selectScorecardMatch(\'' + m.id + '\')" class="text-left p-3 rounded-xl border-2 transition cursor-pointer ' +
-                        (isSel ? 'bg-premium-800 border-spl-gold shadow-lg' : 'bg-premium-950/90 border-premium-700 hover:border-spl-gold/60') + '">' +
+                    const active = m.id === selectedMatchId;
+                    const statusBadge = m.status === 'LIVE'
+                        ? '<span class="bg-spl-red text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase animate-pulse">LIVE</span>'
+                        : m.status === 'COMPLETED'
+                            ? '<span class="bg-emerald-700 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">DONE</span>'
+                            : '<span class="bg-premium-800 text-gray-300 text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">UPCOMING</span>';
+
+                    return '<button type="button" onclick="selectScorecardMatch(\'' + m.id + '\')" class="text-left p-2.5 rounded-xl border-2 transition cursor-pointer ' +
+                        (active ? 'bg-premium-800 border-spl-gold shadow-lg' : 'bg-premium-950/90 border-premium-700 hover:border-spl-gold/60') + '">' +
                         '<div class="flex items-center justify-between gap-1 mb-1">' +
-                            '<span class="text-[10px] font-extrabold uppercase text-spl-gold truncate">' + escapeHtml(m.label) + ' • ' + escapeHtml(m.date) + '</span>' +
-                            '<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ' + (m.status === 'LIVE' ? 'bg-spl-red text-white' : 'bg-premium-800 text-gray-300') + '">' + escapeHtml(m.status) + '</span>' +
+                            '<span class="font-oswald font-bold text-[11px] text-spl-gold uppercase">' + escapeHtml(m.label) + ' • ' + escapeHtml(m.date) + '</span>' +
+                            statusBadge +
                         '</div>' +
-                        '<p class="font-oswald font-bold text-xs uppercase text-white truncate">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</p>' +
+                        '<p class="text-xs font-bold text-white truncate">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</p>' +
+                        '<p class="text-[10px] text-gray-300 mt-0.5 truncate">' +
+                            escapeHtml(m.innings1.battingTeam) + ': ' + m.innings1.runs + '/' + m.innings1.wickets + ' (' + formatOvers(m.innings1.balls) + ')' +
+                        '</p>' +
                     '</button>';
                 }).join('');
             }
 
-            // 2. Active Board
+            // Active Match Board
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
             const board = document.getElementById('sc-active-match-board');
             if (board) {
+                const targetHtml = m.currentInnings === 2
+                    ? ' • Target: <strong class="text-spl-gold">' + ((Number(m.innings1.runs) || 0) + 1) + '</strong>'
+                    : '';
                 board.innerHTML =
                     '<div class="bg-gradient-to-br from-premium-900 to-premium-950 border-2 border-spl-gold rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl">' +
                         '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
-                            '<div><p class="text-[11px] font-extrabold uppercase text-spl-gold">' + escapeHtml(m.group) + ' • ' + escapeHtml(m.label) + '</p>' +
-                            '<h4 class="font-oswald text-2xl font-extrabold uppercase text-white">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</h4></div>' +
-                            '<div class="text-right"><span class="font-russo text-3xl sm:text-4xl text-white">' + inn.runs + '/' + inn.wickets + '</span> <span class="font-oswald text-lg text-spl-gold">(' + formatOvers(inn.balls) + '/' + m.maxOvers + ' ov)</span>' +
-                            '<p class="text-[11px] text-blue-300">CRR: ' + calcRunRate(inn.runs, inn.balls) + '</p></div>' +
+                            '<div><p class="text-[11px] font-extrabold uppercase text-spl-gold">' + escapeHtml(m.group) + ' • ' + escapeHtml(m.label) + ' • ' + (Number(m.maxOvers) || 6) + ' Overs • ' + escapeHtml(m.status) + '</p>' +
+                            '<h4 class="font-oswald text-2xl font-extrabold uppercase text-white">' + escapeHtml(m.teamA) + ' <span class="text-spl-gold">vs</span> ' + escapeHtml(m.teamB) + '</h4>' +
+                            (m.tossNote ? '<p class="text-xs font-bold text-amber-300 mt-0.5"><i class="fa-solid fa-coins mr-1 text-spl-gold"></i>' + escapeHtml(m.tossNote) + '</p>' : '') + '</div>' +
+                            '<div class="text-right"><span class="font-russo text-3xl sm:text-4xl text-white">' + inn.runs + '/' + inn.wickets + '</span> <span class="font-oswald text-lg text-spl-gold">(' + formatOvers(inn.balls) + '/' + (Number(m.maxOvers) || 6) + ' ov)</span>' +
+                            '<p class="text-[11px] text-blue-300">Batting: <strong class="text-white">' + escapeHtml(inn.battingTeam) + '</strong> • CRR: ' + calcRunRate(inn.runs, inn.balls) + targetHtml + '</p></div>' +
                         '</div>' +
                         '<div class="flex flex-wrap items-center gap-1.5"><span class="text-[10px] font-bold uppercase text-gray-400 mr-1">Recent:</span>' +
                             ((inn.recentBalls || []).map(b => '<span class="min-w-[26px] h-6 px-1.5 rounded-full bg-premium-800 border border-spl-gold/50 text-xs font-oswald font-bold inline-flex items-center justify-center">' + escapeHtml(b) + '</span>').join('') || '<span class="text-xs text-gray-500 italic">No balls yet</span>') +
@@ -2112,171 +2328,255 @@
                     '</div>';
             }
 
-            // 3. Admin Scoring Desk
+            // Admin Scoring Desk
             const desk = document.getElementById('sc-admin-scoring-desk');
             if (desk) {
                 desk.classList.toggle('hidden', !isScorecardAdmin);
                 if (isScorecardAdmin) {
-                    const batRoster = getTeamRosterDetails(inn.battingTeam, m.outsidePlayersA, m.teamAId).concat(getTeamRosterDetails(inn.battingTeam, m.outsidePlayersB, m.teamBId));
-                    const bowlRoster = getTeamRosterDetails(inn.bowlingTeam, m.outsidePlayersA, m.teamAId).concat(getTeamRosterDetails(inn.bowlingTeam, m.outsidePlayersB, m.teamBId));
-                    const uniqNames = (arr) => Array.from(new Set(arr.map(x => x.name).filter(Boolean)));
-                    const batOpts = '<option value="">-- Select Batter --</option>' + uniqNames(batRoster).map(n => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join('');
-                    const bwlOpts = '<option value="">-- Select Bowler --</option>' + uniqNames(bowlRoster).map(n => '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join('');
+                    const batIsA = normCleanName(inn.battingTeam) === normCleanName(m.teamA);
+                    const batRoster = batIsA
+                        ? getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId)
+                        : getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId);
+                    const bowlRoster = batIsA
+                        ? getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId)
+                        : getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId);
+
+                    const batXI = batIsA ? m.playingXIA : m.playingXIB;
+                    const bowlXI = batIsA ? m.playingXIB : m.playingXIA;
+                    const batNames = Array.from(new Set((batXI.length ? batXI : batRoster.map(x => x.name)).concat(inn.striker ? [inn.striker] : [], inn.nonStriker ? [inn.nonStriker] : [])));
+                    const bowlNames = Array.from(new Set((bowlXI.length ? bowlXI : bowlRoster.map(x => x.name)).concat(inn.bowler ? [inn.bowler] : [])));
+
+                    const strikerOpts = '<option value="">-- Select Striker --</option>' + batNames.map(n => '<option value="' + escapeHtml(n) + '"' + (inn.striker === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('');
+                    const nonStrikerOpts = '<option value="">-- Select Non-Striker --</option>' + batNames.map(n => '<option value="' + escapeHtml(n) + '"' + (inn.nonStriker === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>').join('');
+                    const bwlOpts = '<option value="">-- Select Bowler --</option>' + bowlNames.map(n => {
+                        const lim = checkSixOverBowlerLimit(m, inn, n);
+                        return '<option value="' + escapeHtml(n) + '"' + (inn.bowler === n ? ' selected' : '') + '>' + escapeHtml(n) + (lim ? ' (LIMIT)' : '') + '</option>';
+                    }).join('');
+
+                    const startBanner = m.status === 'UPCOMING'
+                        ? '<div class="bg-amber-950/75 border border-spl-gold rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">' +
+                            '<span class="text-xs font-bold text-amber-200">Status is <strong>UPCOMING</strong> until you press <strong>Start Match</strong> or bowl the 1st ball.</span>' +
+                            '<button type="button" onclick="scStartMatch()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-oswald font-bold uppercase text-xs px-3.5 py-1.5 rounded-lg shadow cursor-pointer"><i class="fa-solid fa-play mr-1"></i> Start Match</button>' +
+                          '</div>'
+                        : '';
+
+                    const twoOverUsed = getTwoOverBowlersCount(inn, null);
+                    const tossWinnerSide = m.tossWinner === m.teamB ? 'B' : 'A';
+                    const tossWidget =
+                        '<div class="bg-premium-950/90 border border-spl-gold/50 rounded-xl p-3 space-y-2">' +
+                            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                                '<span class="text-[11px] font-extrabold uppercase tracking-wider text-spl-gold"><i class="fa-solid fa-coins mr-1.5"></i> Match Toss Facility (6-Over Game)</span>' +
+                                '<button type="button" onclick="scFlipCoin()" class="bg-amber-600 hover:bg-amber-500 text-white font-oswald font-bold uppercase text-[11px] px-3 py-1 rounded-lg shadow cursor-pointer"><i class="fa-solid fa-dice mr-1"></i> Flip Coin</button>' +
+                            '</div>' +
+                            '<p id="sc-toss-coin-result" class="hidden text-[11px] font-bold text-emerald-300"></p>' +
+                            '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
+                                '<select id="sc-toss-winner" class="sm:col-span-6 bg-premium-900 border border-premium-700 rounded-lg px-2.5 py-2 text-xs font-bold text-white">' +
+                                    '<option value="A"' + (tossWinnerSide === 'A' ? ' selected' : '') + '>' + escapeHtml(m.teamA) + ' won toss</option>' +
+                                    '<option value="B"' + (tossWinnerSide === 'B' ? ' selected' : '') + '>' + escapeHtml(m.teamB) + ' won toss</option>' +
+                                '</select>' +
+                                '<button type="button" onclick="scApplyToss(\'BAT\')" class="sm:col-span-3 bg-emerald-700 hover:bg-emerald-600 text-white font-oswald font-bold uppercase text-xs py-2 rounded-lg shadow cursor-pointer">🏏 Bat First</button>' +
+                                '<button type="button" onclick="scApplyToss(\'BOWL\')" class="sm:col-span-3 bg-blue-700 hover:bg-blue-600 text-white font-oswald font-bold uppercase text-xs py-2 rounded-lg shadow cursor-pointer">⚾ Bowl First</button>' +
+                            '</div>' +
+                        '</div>';
 
                     desk.innerHTML =
                         '<div class="bg-premium-900 border-2 border-spl-gold rounded-2xl p-4 space-y-3">' +
                             '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
-                                '<span class="font-oswald font-bold uppercase text-spl-gold text-base"><i class="fa-solid fa-bolt mr-1"></i> Admin Live Scoring Controls</span>' +
+                                '<span class="font-oswald font-bold uppercase text-spl-gold text-base"><i class="fa-solid fa-bolt mr-1"></i> Admin Live Scoring Controls (6-Over • 2-Ov Used: ' + twoOverUsed + '/2)</span>' +
                                 '<div class="flex gap-1.5">' +
                                     '<button type="button" onclick="scSwitchInnings(1)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 1 ? 'bg-emerald-600 text-white' : 'bg-premium-800 text-gray-300') + '">1st Inn</button>' +
                                     '<button type="button" onclick="scSwitchInnings(2)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 2 ? 'bg-emerald-600 text-white' : 'bg-premium-800 text-gray-300') + '">2nd Inn</button>' +
                                 '</div>' +
                             '</div>' +
+                            tossWidget +
+                            startBanner +
                             '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2">' +
-                                '<select id="sc-sel-striker" class="bg-premium-950 border border-premium-700 rounded-xl px-2.5 py-2 text-xs text-white">' + batOpts + '</select>' +
-                                '<select id="sc-sel-nonstriker" class="bg-premium-950 border border-premium-700 rounded-xl px-2.5 py-2 text-xs text-white">' + batOpts + '</select>' +
-                                '<select id="sc-sel-bowler" class="bg-premium-950 border border-premium-700 rounded-xl px-2.5 py-2 text-xs text-white">' + bwlOpts + '</select>' +
-                                '<button type="button" onclick="scQuickSetCrease()" class="bg-blue-600 hover:bg-blue-500 text-white font-oswald font-bold uppercase text-xs rounded-xl py-2 cursor-pointer">Set Crease</button>' +
+                                '<select onchange="scSelectCrease(\'STRIKER\', this.value)" class="bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' + strikerOpts + '</select>' +
+                                '<select onchange="scSelectCrease(\'NONSTRIKER\', this.value)" class="bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' + nonStrikerOpts + '</select>' +
+                                '<select onchange="scSelectCrease(\'BOWLER\', this.value)" class="bg-premium-950 border border-premium-700 rounded-xl px-3 py-2 text-xs text-white">' + bwlOpts + '</select>' +
+                                '<button type="button" onclick="scSwapStrike()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 font-oswald font-bold uppercase text-xs rounded-xl py-2 cursor-pointer"><i class="fa-solid fa-right-left mr-1"></i> Swap Strike</button>' +
                             '</div>' +
-                            '<div class="grid grid-cols-5 sm:grid-cols-10 gap-2">' +
-                                [0, 1, 2, 3, 4, 6].map(r => '<button type="button" onclick="scRecordBall(\'RUN\',' + r + ')" class="h-11 rounded-xl ' + (r === 6 ? 'bg-spl-gold text-premium-950' : (r === 4 ? 'bg-blue-600 text-white' : 'bg-premium-800 text-white')) + ' font-russo text-lg cursor-pointer">' + r + '</button>').join('') +
-                                '<button type="button" onclick="scRecordBall(\'WD\',0)" class="h-11 rounded-xl bg-amber-600 text-white font-oswald font-bold text-sm cursor-pointer">WD</button>' +
-                                '<button type="button" onclick="scRecordBall(\'NB\',0)" class="h-11 rounded-xl bg-amber-700 text-white font-oswald font-bold text-sm cursor-pointer">NB</button>' +
-                                '<button type="button" onclick="scRecordBall(\'WICKET\',0)" class="h-11 rounded-xl bg-spl-red text-white font-oswald font-bold text-sm cursor-pointer">OUT</button>' +
-                                '<button type="button" onclick="scUndoLastBall()" class="h-11 rounded-xl bg-premium-950 border border-amber-400 text-amber-300 font-oswald font-bold text-xs cursor-pointer">UNDO</button>' +
+                            '<div class="grid grid-cols-3 sm:grid-cols-6 gap-2">' +
+                                '<button type="button" onclick="scRecordBall(\'RUN\', 0)" class="bg-premium-950 hover:bg-premium-800 border border-premium-600 font-russo text-lg py-2.5 rounded-xl cursor-pointer">0</button>' +
+                                '<button type="button" onclick="scRecordBall(\'RUN\', 1)" class="bg-premium-950 hover:bg-premium-800 border border-premium-600 font-russo text-lg py-2.5 rounded-xl cursor-pointer">1</button>' +
+                                '<button type="button" onclick="scRecordBall(\'RUN\', 2)" class="bg-premium-950 hover:bg-premium-800 border border-premium-600 font-russo text-lg py-2.5 rounded-xl cursor-pointer">2</button>' +
+                                '<button type="button" onclick="scRecordBall(\'RUN\', 3)" class="bg-premium-950 hover:bg-premium-800 border border-premium-600 font-russo text-lg py-2.5 rounded-xl cursor-pointer">3</button>' +
+                                '<button type="button" onclick="scRecordBall(\'RUN\', 4)" class="bg-blue-700 hover:bg-blue-600 border border-blue-400 font-russo text-lg py-2.5 rounded-xl cursor-pointer">4</button>' +
+                                '<button type="button" onclick="scRecordBall(\'RUN\', 6)" class="bg-emerald-700 hover:bg-emerald-600 border border-emerald-400 font-russo text-lg py-2.5 rounded-xl cursor-pointer">6</button>' +
+                            '</div>' +
+                            '<div class="grid grid-cols-3 sm:grid-cols-6 gap-2">' +
+                                '<button type="button" onclick="scRecordBall(\'WD\', 0)" class="bg-amber-700 hover:bg-amber-600 font-oswald font-bold uppercase text-xs py-2 rounded-xl cursor-pointer">WIDE</button>' +
+                                '<button type="button" onclick="scRecordBall(\'NB\', 0)" class="bg-orange-700 hover:bg-orange-600 font-oswald font-bold uppercase text-xs py-2 rounded-xl cursor-pointer">NO BALL</button>' +
+                                '<button type="button" onclick="scRecordBall(\'BYE\', 1)" class="bg-indigo-700 hover:bg-indigo-600 font-oswald font-bold uppercase text-xs py-2 rounded-xl cursor-pointer">BYE</button>' +
+                                '<button type="button" onclick="scRecordBall(\'LB\', 1)" class="bg-purple-700 hover:bg-purple-600 font-oswald font-bold uppercase text-xs py-2 rounded-xl cursor-pointer">LEG BYE</button>' +
+                                '<button type="button" onclick="scRecordBall(\'WICKET\', 0)" class="bg-spl-red hover:bg-red-700 font-oswald font-extrabold uppercase text-xs py-2 rounded-xl cursor-pointer">WICKET</button>' +
+                                '<button type="button" onclick="scUndoLastBall()" class="bg-slate-700 hover:bg-slate-600 font-oswald font-bold uppercase text-xs py-2 rounded-xl cursor-pointer"><i class="fa-solid fa-rotate-left mr-1"></i> UNDO</button>' +
                             '</div>' +
                         '</div>';
                 }
             }
 
-            // 4. Playing XI Panel
+            // Playing XI Panel
             const xiPanel = document.getElementById('sc-playing-xi-panel');
             if (xiPanel) {
-                const teams = getOfficialTeamsList();
-                const buildCard = (side) => {
-                    const teamName = side === 'A' ? m.teamA : m.teamB;
-                    const explicitId = side === 'A' ? m.teamAId : m.teamBId;
+                const buildSideXI = (side) => {
+                    const tName = side === 'A' ? m.teamA : m.teamB;
+                    const linkedId = side === 'A' ? m.teamAId : m.teamBId;
                     const xi = side === 'A' ? m.playingXIA : m.playingXIB;
-                    const outList = side === 'A' ? m.outsidePlayersA : m.outsidePlayersB;
-                    const roster = getTeamRosterDetails(teamName, outList, explicitId);
-                    const matched = findTeamByName(teamName, explicitId);
-                    const pickedSet = new Set(xi.map(p => String(p.id)));
+                    const outs = side === 'A' ? m.outsidePlayersA : m.outsidePlayersB;
+                    const roster = getTeamRosterDetails(tName, outs, linkedId);
+                    const teamSelect = isScorecardAdmin
+                        ? '<select onchange="scLinkFranchiseToSide(\'' + side + '\', this.value)" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1 text-[11px] text-white">' +
+                            '<option value="">-- Link Franchise Squad --</option>' +
+                            getOfficialTeamsList().map(t => '<option value="' + escapeHtml(t.id) + '"' + (String(linkedId) === String(t.id) ? ' selected' : '') + '>' + escapeHtml(t.name || t.id) + '</option>').join('') +
+                          '</select>'
+                        : '';
 
-                    if (isScorecardAdmin) {
-                        const opts = '<option value="">-- Fetch Squad From Team List --</option>' + teams.map(t =>
-                            '<option value="' + escapeHtml(t.id) + '"' + (matched && matched.id === t.id ? ' selected' : '') + '>' + escapeHtml(t.name || t.id) + ' (' + getTeamStats(t.id).count + ' Players)</option>'
-                        ).join('');
-                        return '<div class="bg-premium-900 border border-spl-gold/50 rounded-2xl p-3.5 space-y-2.5">' +
-                            '<div class="flex items-center justify-between gap-2"><h5 class="font-oswald font-bold uppercase text-white text-base truncate">' + escapeHtml(teamName) + ' (' + xi.length + '/11)</h5>' +
-                            '<div class="flex gap-1"><button type="button" onclick="scAutoPickPlayingXI(\'' + side + '\')" class="bg-emerald-700 text-white text-[10px] font-bold uppercase px-2 py-1 rounded cursor-pointer">Auto-Pick 11</button>' +
-                            '<button type="button" onclick="scClearPlayingXI(\'' + side + '\')" class="bg-premium-800 text-gray-300 text-[10px] font-bold uppercase px-2 py-1 rounded cursor-pointer">Clear</button></div></div>' +
-                            '<select onchange="scLinkFranchiseToSide(\'' + side + '\', this.value)" class="w-full bg-premium-950 border border-spl-gold/50 rounded-lg px-2 py-1.5 text-xs font-bold text-spl-gold">' + opts + '</select>' +
-                            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto">' +
-                                (roster.map(p => '<button type="button" onclick="scTogglePlayingXIPlayer(\'' + side + '\',\'' + escapeHtml(p.id) + '\')" class="text-left p-2 rounded-xl border text-xs flex items-center justify-between cursor-pointer ' + (pickedSet.has(String(p.id)) ? 'bg-emerald-950 border-emerald-400 text-white' : 'bg-premium-950 border-premium-700 text-gray-300') + '"><span class="truncate font-bold">' + escapeHtml(p.name) + '</span><span>' + (pickedSet.has(String(p.id)) ? '✓' : '+') + '</span></button>').join('') || '<p class="text-xs text-gray-400 col-span-full text-center py-2">Select a franchise above to load players.</p>') +
-                            '</div>' +
-                            '<div class="flex gap-1.5"><input id="sc-out-name-' + side + '" type="text" placeholder="Add Outside Player" class="flex-grow bg-premium-950 border border-premium-700 rounded-lg px-2 py-1 text-xs text-white">' +
-                            '<select id="sc-out-skill-' + side + '" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1 text-xs text-white"><option>All-Rounder</option><option>Batsman</option><option>Bowler</option></select>' +
-                            '<button type="button" onclick="scAddOutsidePlayer(\'' + side + '\')" class="bg-spl-gold text-premium-950 font-bold text-xs px-2.5 py-1 rounded-lg cursor-pointer">+ Add</button></div>' +
-                        '</div>';
-                    }
+                    const adminBar = isScorecardAdmin
+                        ? '<div class="flex flex-wrap items-center gap-1.5">' +
+                            teamSelect +
+                            '<button type="button" onclick="scAutoPickXI(\'' + side + '\')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Auto-Pick 11</button>' +
+                            '<button type="button" onclick="scClearXI(\'' + side + '\')" class="bg-premium-800 hover:bg-spl-red text-gray-200 text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg cursor-pointer">Clear</button>' +
+                          '</div>' +
+                          '<div class="flex gap-1.5 mt-2">' +
+                            '<input id="sc-outside-' + side + '" type="text" placeholder="Add Outside Player name..." class="flex-grow bg-premium-950 border border-premium-700 rounded-lg px-2.5 py-1 text-xs text-white">' +
+                            '<button type="button" onclick="scAddOutsidePlayer(\'' + side + '\')" class="bg-spl-gold text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1 rounded-lg cursor-pointer">+ Add</button>' +
+                          '</div>'
+                        : '';
 
-                    const display = xi.length > 0 ? xi : roster;
-                    return '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-3.5 space-y-2">' +
-                        '<h5 class="font-oswald font-bold uppercase text-spl-gold text-base">' + escapeHtml(teamName) + ' • ' + (xi.length > 0 ? 'Playing XI (' + xi.length + ')' : 'Squad (' + roster.length + ')') + '</h5>' +
-                        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">' +
-                            (display.map((p, i) => '<div class="bg-premium-950 border border-premium-800 rounded-lg px-2.5 py-1.5 text-xs flex items-center justify-between"><span class="font-bold text-white truncate">' + (i + 1) + '. ' + escapeHtml(p.name) + '</span><span class="text-[10px] text-blue-300">' + escapeHtml(p.skill || '') + '</span></div>').join('') || '<p class="text-xs text-gray-400 italic">Playing XI pending toss.</p>') +
+                    const displayList = isScorecardAdmin ? roster : (xi.length ? roster.filter(p => xi.includes(p.name)) : roster);
+                    const cardsHtml = displayList.length === 0
+                        ? '<p class="text-xs text-gray-400 italic py-3">Squad players will appear once team is linked.</p>'
+                        : '<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-1">' +
+                            displayList.map(p => {
+                                const inXI = xi.includes(p.name);
+                                const photo = p.photo || 'https://placehold.co/64x64/16294D/F4B036?text=SPL';
+                                return '<button type="button" ' + (isScorecardAdmin ? 'onclick="scTogglePlayingXI(\'' + side + '\', \'' + escapeHtml(p.name).replace(/'/g, "\\'") + '\')"' : 'disabled') +
+                                    ' class="flex items-center gap-2 p-1.5 rounded-xl border text-left transition ' +
+                                    (inXI ? 'bg-emerald-950/70 border-emerald-400' : 'bg-premium-950/90 border-premium-700') + (isScorecardAdmin ? ' cursor-pointer hover:border-spl-gold' : '') + '">' +
+                                    '<img src="' + photo + '" onerror="this.onerror=null;this.src=\'https://placehold.co/64x64/16294D/F4B036?text=SPL\';" class="w-8 h-8 rounded-lg object-cover object-top border border-spl-gold/50 flex-shrink-0">' +
+                                    '<div class="min-w-0 flex-grow">' +
+                                        '<p class="text-xs font-bold text-white truncate">' + escapeHtml(p.name) + (p.u19 ? ' <span class="bg-spl-red text-white text-[8px] px-1 rounded">U-19</span>' : '') + '</p>' +
+                                        '<p class="text-[10px] text-gray-400 truncate">' + escapeHtml(p.srNo) + ' • ' + escapeHtml(p.skill) + '</p>' +
+                                    '</div>' +
+                                    (inXI ? '<span class="text-[9px] font-extrabold bg-emerald-600 text-white px-1.5 py-0.5 rounded uppercase">XI</span>' : '') +
+                                '</button>';
+                            }).join('') +
+                          '</div>';
+
+                    return '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-3.5 space-y-2.5">' +
+                        '<div class="flex items-center justify-between gap-2 border-b border-premium-800 pb-2">' +
+                            '<h5 class="font-oswald text-base font-bold uppercase text-spl-gold truncate">' + escapeHtml(tName) + ' — Playing XI (' + xi.length + '/11)</h5>' +
                         '</div>' +
+                        adminBar +
+                        cardsHtml +
                     '</div>';
                 };
-                xiPanel.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' + buildCard('A') + buildCard('B') + '</div>';
+
+                xiPanel.innerHTML = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">' + buildSideXI('A') + buildSideXI('B') + '</div>';
             }
 
-            // 5. Full Batting & Bowling Tables
+            // Full Batting & Bowling Scorecard Tables
             const tablesEl = document.getElementById('sc-full-scorecard-tables');
             if (tablesEl) {
                 const viewInn = activeInningsTab === 2 ? m.innings2 : m.innings1;
-                const batRows = Object.entries(viewInn.batters || {}).map(([n, st]) =>
-                    '<tr class="border-t border-premium-800 text-xs"><td class="py-2 px-3 font-bold text-white">' + escapeHtml(n) + '</td><td class="py-2 px-2 text-gray-400">' + escapeHtml(st.howOut || 'not out') + '</td><td class="py-2 px-2 text-right font-bold text-spl-gold">' + st.runs + '</td><td class="py-2 px-2 text-right">' + st.balls + '</td><td class="py-2 px-2 text-right">' + (st.fours || 0) + '</td><td class="py-2 px-3 text-right">' + (st.sixes || 0) + '</td></tr>'
-                ).join('') || '<tr><td colspan="6" class="py-4 text-center text-xs text-gray-400 italic">No batting data yet.</td></tr>';
-                const bwlRows = Object.entries(viewInn.bowlers || {}).map(([n, st]) =>
-                    '<tr class="border-t border-premium-800 text-xs"><td class="py-2 px-3 font-bold text-white">' + escapeHtml(n) + '</td><td class="py-2 px-2 text-right">' + formatOvers(st.balls) + '</td><td class="py-2 px-2 text-right">' + st.runs + '</td><td class="py-2 px-3 text-right font-bold text-spl-gold">' + st.wickets + '</td></tr>'
-                ).join('') || '<tr><td colspan="4" class="py-4 text-center text-xs text-gray-400 italic">No bowling data yet.</td></tr>';
+                const battersList = Object.entries(viewInn.batters || {});
+                const bowlersList = Object.entries(viewInn.bowlers || {});
+
+                const batRows = battersList.length === 0
+                    ? '<tr><td colspan="6" class="py-4 text-center text-xs text-gray-400 italic">No batting stats recorded yet.</td></tr>'
+                    : battersList.map(([name, st]) => {
+                        const sr = st.balls > 0 ? ((st.runs / st.balls) * 100).toFixed(1) : '0.0';
+                        return '<tr class="border-t border-premium-800 text-xs">' +
+                            '<td class="py-2 px-3 font-bold text-white">' + escapeHtml(name) + (viewInn.striker === name ? ' <span class="text-spl-gold">*</span>' : '') + '<div class="text-[10px] text-gray-400 font-normal">' + escapeHtml(st.dismissal || 'not out') + '</div></td>' +
+                            '<td class="py-2 px-2 text-right font-extrabold text-spl-gold">' + (st.runs || 0) + '</td>' +
+                            '<td class="py-2 px-2 text-right text-gray-300">' + (st.balls || 0) + '</td>' +
+                            '<td class="py-2 px-2 text-right text-gray-300">' + (st.fours || 0) + '</td>' +
+                            '<td class="py-2 px-2 text-right text-gray-300">' + (st.sixes || 0) + '</td>' +
+                            '<td class="py-2 px-3 text-right text-blue-300">' + sr + '</td>' +
+                        '</tr>';
+                    }).join('');
+
+                const bowlRows = bowlersList.length === 0
+                    ? '<tr><td colspan="5" class="py-4 text-center text-xs text-gray-400 italic">No bowling stats recorded yet.</td></tr>'
+                    : bowlersList.map(([name, st]) => {
+                        const econ = st.balls > 0 ? ((st.runs || 0) / (st.balls / 6)).toFixed(2) : '0.00';
+                        return '<tr class="border-t border-premium-800 text-xs">' +
+                            '<td class="py-2 px-3 font-bold text-white">' + escapeHtml(name) + '</td>' +
+                            '<td class="py-2 px-2 text-right text-gray-200">' + formatOvers(st.balls) + '</td>' +
+                            '<td class="py-2 px-2 text-right text-gray-200">' + (st.runs || 0) + '</td>' +
+                            '<td class="py-2 px-2 text-right font-extrabold text-emerald-400">' + (st.wickets || 0) + '</td>' +
+                            '<td class="py-2 px-3 text-right text-blue-300">' + econ + '</td>' +
+                        '</tr>';
+                    }).join('');
 
                 tablesEl.innerHTML =
-                    '<div class="bg-premium-900 border border-premium-700 rounded-2xl overflow-hidden">' +
-                        '<div class="bg-premium-950 px-4 py-2.5 border-b border-premium-800 flex gap-2">' +
-                            '<button type="button" onclick="setScorecardInningsTab(1)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (activeInningsTab === 1 ? 'bg-spl-gold text-premium-950' : 'bg-premium-800 text-gray-300') + '">1st Inn: ' + escapeHtml(m.innings1.battingTeam) + ' (' + m.innings1.runs + '/' + m.innings1.wickets + ')</button>' +
-                            '<button type="button" onclick="setScorecardInningsTab(2)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (activeInningsTab === 2 ? 'bg-spl-gold text-premium-950' : 'bg-premium-800 text-gray-300') + '">2nd Inn: ' + escapeHtml(m.innings2.battingTeam) + ' (' + m.innings2.runs + '/' + m.innings2.wickets + ')</button>' +
+                    '<div class="bg-premium-900 border border-premium-700 rounded-2xl p-4 space-y-4">' +
+                        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                            '<h5 class="font-oswald text-lg font-bold uppercase text-white">Full Innings Scorecard</h5>' +
+                            '<div class="flex gap-1.5">' +
+                                '<button type="button" onclick="scSetScorecardInningsTab(1)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (activeInningsTab === 1 ? 'bg-spl-gold text-premium-950' : 'bg-premium-800 text-gray-300') + '">1st Inn: ' + escapeHtml(m.innings1.battingTeam) + '</button>' +
+                                '<button type="button" onclick="scSetScorecardInningsTab(2)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (activeInningsTab === 2 ? 'bg-spl-gold text-premium-950' : 'bg-premium-800 text-gray-300') + '">2nd Inn: ' + escapeHtml(m.innings2.battingTeam) + '</button>' +
+                            '</div>' +
                         '</div>' +
-                        '<div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-premium-800">' +
-                            '<div class="lg:col-span-7 overflow-x-auto"><table class="w-full text-left"><thead class="bg-premium-950/60 text-[10px] uppercase text-spl-gold"><tr><th class="py-2 px-3">Batter</th><th class="py-2 px-2">Status</th><th class="py-2 px-2 text-right">R</th><th class="py-2 px-2 text-right">B</th><th class="py-2 px-2 text-right">4s</th><th class="py-2 px-3 text-right">6s</th></tr></thead><tbody>' + batRows + '</tbody></table></div>' +
-                            '<div class="lg:col-span-5 overflow-x-auto"><table class="w-full text-left"><thead class="bg-premium-950/60 text-[10px] uppercase text-blue-300"><tr><th class="py-2 px-3">Bowler</th><th class="py-2 px-2 text-right">O</th><th class="py-2 px-2 text-right">R</th><th class="py-2 px-3 text-right">W</th></tr></thead><tbody>' + bwlRows + '</tbody></table></div>' +
+                        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
+                            '<div class="overflow-x-auto bg-premium-950 rounded-xl border border-premium-800">' +
+                                '<table class="w-full text-left border-collapse"><thead><tr class="bg-premium-800 text-[10px] uppercase text-spl-gold"><th class="py-2 px-3">Batter</th><th class="py-2 px-2 text-right">R</th><th class="py-2 px-2 text-right">B</th><th class="py-2 px-2 text-right">4s</th><th class="py-2 px-2 text-right">6s</th><th class="py-2 px-3 text-right">SR</th></tr></thead><tbody>' + batRows + '</tbody></table>' +
+                            '</div>' +
+                            '<div class="overflow-x-auto bg-premium-950 rounded-xl border border-premium-800">' +
+                                '<table class="w-full text-left border-collapse"><thead><tr class="bg-premium-800 text-[10px] uppercase text-spl-gold"><th class="py-2 px-3">Bowler</th><th class="py-2 px-2 text-right">O</th><th class="py-2 px-2 text-right">R</th><th class="py-2 px-2 text-right">W</th><th class="py-2 px-3 text-right">Econ</th></tr></thead><tbody>' + bowlRows + '</tbody></table>' +
+                            '</div>' +
                         '</div>' +
                     '</div>';
             }
         }
 
-        function renderAll() {
-            renderHeroTeamsGrid();
-            renderTop10Bids();
-            renderPhotoGallery();
-            renderScorecardCenter();
-            const pdfModal = document.getElementById('sold-teams-pdf-modal');
-            if (pdfModal && !pdfModal.classList.contains('hidden')) {
-                const sheet = document.getElementById('sold-teams-pdf-sheet');
-                if (sheet) sheet.innerHTML = buildAllTeamsSoldPDFHTML();
-            }
-        }
-
+        // --- DATA LOADERS (FIRESTORE REST WITH PAGINATION + PHOTO HYDRATION) ---
         async function loadFranchises() {
+            const loaded = [];
+            let pageToken = '';
             try {
-                const mask = ['name', 'purse', 'color'].map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&');
-                const teamsById = new Map();
-                (allTeams || []).forEach(t => teamsById.set(String(t.id), t));
-
-                let pageToken = '';
                 for (let page = 0; page < 10; page++) {
-                    const url = DATA_REST + '/teams?pageSize=50&' + mask + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+                    const url = DATA_REST + '/franchises?pageSize=50&mask.fieldPaths=name&mask.fieldPaths=purse&mask.fieldPaths=code' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
                     const res = await fetchWithTimeout(url, 8000);
-                    if (!res.ok) break;
-                    const json = await res.json();
-                    (json.documents || []).forEach(d => {
-                        const id = d.name.split('/').pop();
-                        const prev = teamsById.get(id) || {};
-                        const obj = Object.assign({}, prev, { id: id });
-                        for (const k in (d.fields || {})) obj[k] = decodeRestVal(d.fields[k]);
-                        if (!isExcludedTeam(obj)) teamsById.set(id, obj);
+                    if (!res || !res.ok) break;
+                    const data = await res.json();
+                    (data.documents || []).forEach(docItem => {
+                        const id = docItem.name.split('/').pop();
+                        const f = docItem.fields || {};
+                        loaded.push({
+                            id,
+                            name: decodeRestVal(f.name) || id,
+                            purse: parseMoney(decodeRestVal(f.purse), 8000),
+                            logo: ''
+                        });
                     });
-                    pageToken = json.nextPageToken || '';
+                    pageToken = data.nextPageToken || '';
                     if (!pageToken) break;
                 }
-
-                if (teamsById.size > 0) {
-                    allTeams = Array.from(teamsById.values());
-                    renderAll();
+                if (loaded.length > 0) {
+                    allTeams = loaded;
+                    renderHeroTeamsGrid();
                 }
-
+                // Hydrate logos in background across paginated requests
                 let logoToken = '';
                 for (let page = 0; page < 15; page++) {
-                    const url = DATA_REST + '/teams?pageSize=10&mask.fieldPaths=logo' + (logoToken ? '&pageToken=' + encodeURIComponent(logoToken) : '');
-                    const res = await fetchWithTimeout(url, 8000);
-                    if (!res.ok) break;
-                    const json = await res.json();
+                    const url = DATA_REST + '/franchises?pageSize=20&mask.fieldPaths=logo' + (logoToken ? '&pageToken=' + encodeURIComponent(logoToken) : '');
+                    const res = await fetchWithTimeout(url, 9000);
+                    if (!res || !res.ok) break;
+                    const data = await res.json();
                     let updated = false;
-                    (json.documents || []).forEach(d => {
-                        const id = d.name.split('/').pop();
-                        const logo = decodeRestVal(d.fields && d.fields.logo);
-                        const existing = teamsById.get(id);
-                        if (existing && logo) {
-                            existing.logo = logo;
+                    (data.documents || []).forEach(docItem => {
+                        const id = docItem.name.split('/').pop();
+                        const logoVal = decodeRestVal((docItem.fields || {}).logo);
+                        const target = allTeams.find(t => String(t.id) === String(id));
+                        if (target && logoVal) {
+                            target.logo = logoVal;
                             updated = true;
                         }
                     });
-                    if (updated) {
-                        allTeams = Array.from(teamsById.values());
-                        renderAll();
-                    }
-                    logoToken = json.nextPageToken || '';
+                    if (updated) renderHeroTeamsGrid();
+                    logoToken = data.nextPageToken || '';
                     if (!logoToken) break;
                 }
             } catch (err) {
@@ -2287,74 +2587,55 @@
         async function loadLiveAuctionState() {
             try {
                 const res = await fetchWithTimeout(DATA_REST + '/live_auction/state', 8000);
-                if (res.ok) {
-                    const json = await res.json();
-                    const obj = {};
-                    for (const k in (json.fields || {})) obj[k] = decodeRestVal(json.fields[k]);
-                    liveState = Object.assign({}, liveState, obj, {
-                        soldPlayers: (obj.soldPlayers && typeof obj.soldPlayers === 'object') ? obj.soldPlayers : {}
-                    });
-                    applyOfficialSquadReplacements();
-                    renderAll();
-                }
+                if (!res || !res.ok) return;
+                const data = await res.json();
+                const fields = data.fields || {};
+                const parsed = {};
+                for (const k in fields) parsed[k] = decodeRestVal(fields[k]);
+                liveState = Object.assign({ soldPlayers: {}, unsoldPlayerIds: [] }, parsed);
+                applyOfficialSquadReplacements();
+                renderHeroTeamsGrid();
+                renderTop10Bids();
+                renderPhotoGallery();
             } catch (err) {
                 console.warn('loadLiveAuctionState warning:', err);
             }
         }
 
-        async function hydratePlayerPhotosInBackground() {
-            let pageToken = '';
-            for (let page = 0; page < 25; page++) {
-                try {
-                    const url = DATA_REST + '/players?pageSize=25&mask.fieldPaths=photo' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
-                    const res = await fetchWithTimeout(url, 8000);
-                    if (!res.ok) break;
-                    const json = await res.json();
-                    let updated = false;
-                    (json.documents || []).forEach(d => {
-                        const id = d.name.split('/').pop();
-                        const photo = decodeRestVal(d.fields && d.fields.photo);
-                        if (photo) {
-                            playerPhotoCache.set(String(id), photo);
-                            updated = true;
-                        }
-                    });
-                    if (updated) renderAll();
-                    pageToken = json.nextPageToken || '';
-                    if (!pageToken) break;
-                } catch (err) {
-                    break;
-                }
-            }
-        }
-
         async function loadApprovedPlayers() {
+            const loaded = [];
+            let pageToken = '';
             try {
-                const fields = ['name', 'srNo', 'skill', 'village', 'panchayat', 'dob', 'phone', 'status', 'isOwnerRegistration'];
-                const mask = fields.map(f => 'mask.fieldPaths=' + encodeURIComponent(f)).join('&');
-                const list = [];
-                let pageToken = '';
-
                 for (let page = 0; page < 15; page++) {
-                    const url = DATA_REST + '/players?pageSize=100&' + mask + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+                    const url = DATA_REST + '/players?pageSize=100&mask.fieldPaths=name&mask.fieldPaths=srNo&mask.fieldPaths=skill&mask.fieldPaths=village&mask.fieldPaths=panchayat&mask.fieldPaths=dob&mask.fieldPaths=phone&mask.fieldPaths=status' +
+                        (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
                     const res = await fetchWithTimeout(url, 8000);
-                    if (!res.ok) break;
-                    const json = await res.json();
-                    (json.documents || []).forEach(d => {
-                        const obj = { id: d.name.split('/').pop() };
-                        for (const k in (d.fields || {})) obj[k] = decodeRestVal(d.fields[k]);
-                        if (!obj.isOwnerRegistration && String(obj.status || '').trim().toLowerCase() === 'approved') {
-                            list.push(obj);
-                        }
+                    if (!res || !res.ok) break;
+                    const data = await res.json();
+                    (data.documents || []).forEach(docItem => {
+                        const id = docItem.name.split('/').pop();
+                        const f = docItem.fields || {};
+                        loaded.push({
+                            id,
+                            name: decodeRestVal(f.name) || '',
+                            srNo: decodeRestVal(f.srNo) || '',
+                            skill: decodeRestVal(f.skill) || 'Player',
+                            village: decodeRestVal(f.village) || '',
+                            panchayat: decodeRestVal(f.panchayat) || '',
+                            dob: decodeRestVal(f.dob) || '',
+                            phone: decodeRestVal(f.phone) || '',
+                            status: decodeRestVal(f.status) || ''
+                        });
                     });
-                    pageToken = json.nextPageToken || '';
+                    pageToken = data.nextPageToken || '';
                     if (!pageToken) break;
                 }
-
-                if (list.length > 0) {
-                    approvedPlayers = list;
+                if (loaded.length > 0) {
+                    approvedPlayers = loaded;
                     applyOfficialSquadReplacements();
-                    renderAll();
+                    renderHeroTeamsGrid();
+                    renderTop10Bids();
+                    renderPhotoGallery();
                     hydratePlayerPhotosInBackground();
                 }
             } catch (err) {
@@ -2362,84 +2643,71 @@
             }
         }
 
-        async function loadSiteMediaFromDb() {
+        async function hydratePlayerPhotosInBackground() {
+            let pageToken = '';
             try {
-                const res = await fetchWithTimeout(DATA_REST + '/gallery?pageSize=30', 8000);
-                if (res.ok) {
-                    const json = await res.json();
-                    const list = (json.documents || []).map(d => {
-                        const obj = { id: d.name.split('/').pop() };
-                        for (const k in (d.fields || {})) obj[k] = decodeRestVal(d.fields[k]);
-                        return obj;
-                    }).filter(img => img.url);
-                    if (list.length > 0) { dbGalleryImages = list; renderPhotoGallery(); }
+                for (let page = 0; page < 25; page++) {
+                    const url = DATA_REST + '/players?pageSize=15&mask.fieldPaths=photo' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+                    const res = await fetchWithTimeout(url, 9000);
+                    if (!res || !res.ok) break;
+                    const data = await res.json();
+                    let changed = false;
+                    (data.documents || []).forEach(docItem => {
+                        const id = docItem.name.split('/').pop();
+                        const photoVal = decodeRestVal((docItem.fields || {}).photo);
+                        if (photoVal) {
+                            playerPhotoCache.set(String(id), photoVal);
+                            changed = true;
+                        }
+                    });
+                    if (changed) {
+                        renderHeroTeamsGrid();
+                        renderTop10Bids();
+                        renderPhotoGallery();
+                        const pdfModal = document.getElementById('sold-teams-pdf-modal');
+                        if (pdfModal && !pdfModal.classList.contains('hidden')) {
+                            const sheet = document.getElementById('sold-teams-pdf-sheet');
+                            if (sheet) sheet.innerHTML = buildAllTeamsSoldPDFHTML();
+                        }
+                    }
+                    pageToken = data.nextPageToken || '';
+                    if (!pageToken) break;
                 }
             } catch (err) {}
         }
 
-        async function loadAllScorecards() {
+        async function loadGalleryImages() {
             try {
-                const res = await fetchWithTimeout(DATA_REST + '/scorecards?pageSize=50', 8000);
-                if (res.ok) {
-                    const json = await res.json();
-                    (json.documents || []).forEach(d => {
-                        const id = d.name.split('/').pop();
-                        const obj = { id };
-                        for (const k in (d.fields || {})) obj[k] = decodeRestVal(d.fields[k]);
-                        scorecardsMap[id] = obj;
-                    });
-                    renderScorecardCenter();
-                }
+                const res = await fetchWithTimeout(DATA_REST + '/gallery?pageSize=30', 8000);
+                if (!res || !res.ok) return;
+                const data = await res.json();
+                dbGalleryImages = (data.documents || []).map(docItem => {
+                    const f = docItem.fields || {};
+                    return { id: docItem.name.split('/').pop(), url: decodeRestVal(f.url) || decodeRestVal(f.image) || '' };
+                }).filter(x => x.url);
+                renderPhotoGallery();
             } catch (err) {}
         }
 
         window.syncAllDataNow = async function () {
-            await Promise.all([loadFranchises(), loadLiveAuctionState(), loadApprovedPlayers(), loadSiteMediaFromDb(), loadAllScorecards()]);
-            if (applyOfficialSquadReplacements()) renderAll();
+            await Promise.all([
+                loadFranchises(),
+                loadLiveAuctionState(),
+                loadApprovedPlayers(),
+                loadGalleryImages(),
+                syncScorecardsNow()
+            ]);
         };
 
-        async function tryConnectRealtimeFirebase() {
-            try {
-                const appMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js');
-                const authMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js');
-                const fsMod = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
-                firestoreMod = fsMod;
-                const app = appMod.initializeApp({
-                    apiKey: "AIzaSyDub6J70tx5i9plbWrHWLuO1LVFkyxXMls",
-                    authDomain: "spl-santuri-premier-league.firebaseapp.com",
-                    projectId: "spl-santuri-premier-league",
-                    storageBucket: "spl-santuri-premier-league.firebasestorage.app",
-                    messagingSenderId: "82581808443",
-                    appId: "1:82581808443:web:82eca1ec7bf17577e1831e"
-                });
-                const auth = authMod.getAuth(app);
-                db = fsMod.initializeFirestore(app, { experimentalForceLongPolling: true });
-                authMod.onAuthStateChanged(auth, u => { if (!u) authMod.signInAnonymously(auth).catch(() => {}); });
-                fsMod.onSnapshot(fsMod.doc(db, 'artifacts', myAppId, 'public', 'data', 'live_auction', 'state'), snap => {
-                    if (snap.exists()) {
-                        const data = snap.data();
-                        liveState = Object.assign({}, liveState, data, { soldPlayers: (data.soldPlayers && typeof data.soldPlayers === 'object') ? data.soldPlayers : {} });
-                        applyOfficialSquadReplacements();
-                        renderAll();
-                    }
-                }, () => {});
-                fsMod.onSnapshot(fsMod.collection(db, 'artifacts', myAppId, 'public', 'data', 'scorecards'), snap => {
-                    snap.forEach(d => { scorecardsMap[d.id] = Object.assign({ id: d.id }, d.data()); });
-                    renderScorecardCenter();
-                }, () => {});
-            } catch (err) {}
-        }
+        // --- INITIALIZE ON LOAD ---
+        try {
+            if (localStorage.getItem(SC_ADMIN_KEY) === '1') isScorecardAdmin = true;
+        } catch (err) {}
 
-        function initApp() {
-            try { if (localStorage.getItem(SC_ADMIN_KEY) === '1') isScorecardAdmin = true; } catch (e) {}
-            renderFixturePosters();
-            renderAll();
-            syncAllDataNow();
-            tryConnectRealtimeFirebase();
-        }
-
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
-        else initApp();
+        renderFixturePosters();
+        renderPhotoGallery();
+        updateScorecardAdminUI();
+        syncAllDataNow();
     })();
     </script>
 </body>
