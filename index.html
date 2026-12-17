@@ -910,6 +910,7 @@
                 runs: 0, wickets: 0, balls: 0,
                 extras: { wd: 0, nb: 0, b: 0, lb: 0 },
                 striker: '', nonStriker: '', bowler: '',
+                lastOverBowler: '', freeHit: false,
                 batters: {}, bowlers: {}, recentBalls: [], ballLog: []
             };
         }
@@ -940,6 +941,8 @@
                 striker: String(raw.striker || ''),
                 nonStriker: String(raw.nonStriker || ''),
                 bowler: String(raw.bowler || ''),
+                lastOverBowler: String(raw.lastOverBowler || ''),
+                freeHit: Boolean(raw.freeHit),
                 batters: (raw.batters && typeof raw.batters === 'object') ? raw.batters : {},
                 bowlers: (raw.bowlers && typeof raw.bowlers === 'object') ? raw.bowlers : {},
                 recentBalls: Array.isArray(raw.recentBalls) ? raw.recentBalls : [],
@@ -982,11 +985,20 @@
             return count;
         }
 
+        function isBatterOutInInnings(inn, playerName) {
+            const clean = normCleanName(playerName);
+            if (!clean || !inn || !inn.batters) return false;
+            return Object.entries(inn.batters).some(([n, st]) => normCleanName(n) === clean && Boolean(st && st.out));
+        }
+
         function checkSixOverBowlerLimit(m, inn, bowlerName) {
             if (!bowlerName) return '';
             const maxOvers = Number(m.maxOvers) || 6;
             const bStat = (inn.bowlers && inn.bowlers[bowlerName]) || { balls: 0 };
             const bowledBalls = Number(bStat.balls) || 0;
+            if ((Number(inn.balls) || 0) > 0 && (Number(inn.balls) || 0) % 6 === 0 && inn.lastOverBowler && normCleanName(inn.lastOverBowler) === normCleanName(bowlerName)) {
+                return 'Cricket Rule: ' + bowlerName + ' bowled the previous over and cannot bowl two consecutive overs.';
+            }
             if (maxOvers <= 6) {
                 if (bowledBalls >= 12) return bowlerName + ' has already completed the maximum 2.0 overs allowed in a 6-over match.';
                 if (bowledBalls >= 6 && getTwoOverBowlersCount(inn, bowlerName) >= 2) {
@@ -1483,12 +1495,22 @@
             const s = document.getElementById('sc-sel-striker')?.value || '';
             const ns = document.getElementById('sc-sel-nonstriker')?.value || '';
             const bw = document.getElementById('sc-sel-bowler')?.value || '';
+            if (s && isBatterOutInInnings(inn, s)) {
+                showNotice('Cricket Rule: ' + s + ' is already OUT in this innings and cannot bat again.', 'Batter Already Out');
+                renderScorecardCenter();
+                return;
+            }
+            if (ns && isBatterOutInInnings(inn, ns)) {
+                showNotice('Cricket Rule: ' + ns + ' is already OUT in this innings and cannot bat again.', 'Batter Already Out');
+                renderScorecardCenter();
+                return;
+            }
             if (bw) {
                 const limitErr = checkSixOverBowlerLimit(m, inn, bw);
-                if (limitErr) { showNotice(limitErr, '6-Over Bowler Limit'); renderScorecardCenter(); return; }
+                if (limitErr) { showNotice(limitErr, 'Bowler Not Eligible'); renderScorecardCenter(); return; }
             }
             inn.striker = s;
-            inn.nonStriker = ns === s ? '' : ns;
+            inn.nonStriker = (ns && normCleanName(ns) !== normCleanName(s)) ? ns : '';
             inn.bowler = bw;
             await saveMatchToDatabase(m);
         };
@@ -1498,7 +1520,8 @@
             const m = getMatchObj(selectedMatchId);
             const inn = m.currentInnings === 2 ? m.innings2 : m.innings1;
             const maxBalls = (Number(m.maxOvers) || 6) * 6;
-            if (inn.balls >= maxBalls || inn.wickets >= 10) {
+            const target = m.currentInnings === 2 ? (Number(m.innings1.runs) || 0) + 1 : null;
+            if (inn.balls >= maxBalls || inn.wickets >= 10 || (target !== null && inn.runs >= target)) {
                 showNotice('Innings complete! Switch to 2nd Innings or open Full Scorer App to finish.', 'Innings Complete');
                 return;
             }
@@ -1506,12 +1529,19 @@
                 showNotice('Please select both Striker and Bowler first.', 'Select Players');
                 return;
             }
+            if (isBatterOutInInnings(inn, inn.striker)) {
+                showNotice('Selected Striker is already OUT. Please pick the next batter.', 'Batter Already Out');
+                inn.striker = '';
+                renderScorecardCenter();
+                return;
+            }
             const limitErr = checkSixOverBowlerLimit(m, inn, inn.bowler);
-            if (limitErr) { showNotice(limitErr, '6-Over Bowler Limit'); return; }
+            if (limitErr) { showNotice(limitErr, 'Bowler Not Eligible'); return; }
 
             const snap = JSON.parse(JSON.stringify({
                 runs: inn.runs, wickets: inn.wickets, balls: inn.balls, extras: inn.extras,
                 striker: inn.striker, nonStriker: inn.nonStriker, bowler: inn.bowler,
+                lastOverBowler: inn.lastOverBowler || '', freeHit: Boolean(inn.freeHit),
                 batters: inn.batters, bowlers: inn.bowlers, recentBalls: inn.recentBalls
             }));
             inn.ballLog = Array.isArray(inn.ballLog) ? inn.ballLog.slice(-39) : [];
@@ -1532,20 +1562,28 @@
                 if (r === 4) bat.fours += 1;
                 if (r === 6) bat.sixes += 1;
                 bwl.runs += r; bwl.balls += 1; inn.balls += 1;
+                inn.freeHit = false;
                 if (r % 2 === 1 && inn.nonStriker) { const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t; }
             } else if (type === 'WD') {
                 legalBall = false; inn.runs += 1; inn.extras.wd = (inn.extras.wd || 0) + 1; bwl.runs += 1; tag = 'WD';
             } else if (type === 'NB') {
-                legalBall = false; inn.runs += 1; inn.extras.nb = (inn.extras.nb || 0) + 1; bwl.runs += 1; tag = 'NB';
+                legalBall = false; inn.runs += 1; inn.extras.nb = (inn.extras.nb || 0) + 1; bat.balls += 1; bwl.runs += 1; inn.freeHit = true; tag = 'NB';
             } else if (type === 'WICKET') {
                 inn.wickets = Math.min(10, inn.wickets + 1);
-                bat.balls += 1; bat.out = true; bat.dismissal = 'out b ' + inn.bowler;
-                bwl.balls += 1; bwl.wickets += 1; inn.balls += 1; tag = 'W';
+                bat.balls += 1; bat.out = true;
+                bat.dismissal = inn.freeHit ? 'run out (free hit)' : ('out b ' + inn.bowler);
+                bwl.balls += 1;
+                if (!inn.freeHit) bwl.wickets += 1;
+                inn.balls += 1; inn.freeHit = false; tag = 'W';
                 inn.striker = '';
             }
 
-            if (legalBall && inn.balls > 0 && inn.balls % 6 === 0 && inn.striker && inn.nonStriker) {
-                const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
+            if (legalBall && inn.balls > 0 && inn.balls % 6 === 0) {
+                inn.lastOverBowler = inn.bowler;
+                inn.bowler = '';
+                if (inn.striker && inn.nonStriker) {
+                    const t = inn.striker; inn.striker = inn.nonStriker; inn.nonStriker = t;
+                }
             }
             inn.recentBalls = Array.isArray(inn.recentBalls) ? inn.recentBalls : [];
             inn.recentBalls.push(tag);
@@ -1726,17 +1764,39 @@
                     const batRoster = batIsA ? getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId) : getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId);
                     const bowlRoster = batIsA ? getTeamRosterDetails(m.teamB, m.outsidePlayersB, m.teamBId) : getTeamRosterDetails(m.teamA, m.outsidePlayersA, m.teamAId);
                     const twoOverUsed = getTwoOverBowlersCount(inn, null);
-                    const optList = (arr, sel) => '<option value="">-- Select --</option>' + arr.map(p => '<option value="' + escapeHtml(p.name) + '"' + (sel === p.name ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>').join('');
+                    const batOptList = (arr, sel, otherEnd) => '<option value="">-- Select --</option>' + arr.map(p => {
+                        const out = isBatterOutInInnings(inn, p.name);
+                        const atOther = otherEnd && normCleanName(otherEnd) === normCleanName(p.name);
+                        const dis = out || atOther;
+                        return '<option value="' + escapeHtml(p.name) + '"' + (sel === p.name ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + escapeHtml(p.name) + (out ? ' (OUT)' : (atOther ? ' (At Crease)' : '')) + '</option>';
+                    }).join('');
+                    const bowlOptList = (arr, sel) => '<option value="">-- Select --</option>' + arr.map(p => {
+                        const err = checkSixOverBowlerLimit(m, inn, p.name);
+                        return '<option value="' + escapeHtml(p.name) + '"' + (sel === p.name ? ' selected' : '') + (err ? ' disabled' : '') + '>' + escapeHtml(p.name) + (err ? ' (Limit/Prev Ov)' : '') + '</option>';
+                    }).join('');
 
                     desk.innerHTML =
                         '<div class="bg-premium-950 border-2 border-spl-gold rounded-2xl p-4 space-y-3">' +
                             '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-premium-800">' +
-                                '<span class="font-oswald font-bold uppercase text-spl-gold text-base"><i class="fa-solid fa-bolt mr-1"></i> Admin Scoring (6-Over • 2-Ov Used: ' + twoOverUsed + '/2)</span>' +
+                                '<span class="font-oswald font-bold uppercase text-spl-gold text-base"><i class="fa-solid fa-bolt mr-1"></i> Admin Scoring (6-Over • 2-Ov Used: ' + twoOverUsed + '/2)' + (inn.freeHit ? ' <span class="bg-amber-500 text-premium-950 text-[10px] px-2 py-0.5 rounded ml-1">⚡ FREE HIT</span>' : '') + '</span>' +
                                 '<div class="flex flex-wrap items-center gap-1.5">' +
                                     '<button type="button" onclick="scSwitchInnings(1)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 1 ? 'bg-emerald-600 text-white' : 'bg-premium-800 text-gray-300') + '">1st Inn</button>' +
                                     '<button type="button" onclick="scSwitchInnings(2)" class="px-3 py-1 rounded-lg font-oswald font-bold text-xs uppercase cursor-pointer ' + (m.currentInnings === 2 ? 'bg-emerald-600 text-white' : 'bg-premium-800 text-gray-300') + '">2nd Inn</button>' +
                                     '<button type="button" onclick="scResetMatch()" class="px-3 py-1 rounded-lg bg-red-900 hover:bg-spl-red text-white font-oswald font-bold text-xs uppercase cursor-pointer"><i class="fa-solid fa-trash-can-arrow-up mr-1"></i> Reset Match</button>' +
                                 '</div>' +
+                            '</div>' +
+                            '<div class="flex flex-wrap items-center gap-2 bg-premium-900 border border-premium-700 rounded-xl p-2.5">' +
+                                '<button type="button" onclick="scFlipTossCoin()" class="bg-spl-gold text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg cursor-pointer"><i class="fa-solid fa-coins mr-1"></i> Flip Coin</button>' +
+                                '<select id="sc-toss-winner" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="' + escapeHtml(m.teamA) + '"' + (m.tossWinner === m.teamA ? ' selected' : '') + '>' + escapeHtml(m.teamA) + '</option><option value="' + escapeHtml(m.teamB) + '"' + (m.tossWinner === m.teamB ? ' selected' : '') + '>' + escapeHtml(m.teamB) + '</option></select>' +
+                                '<select id="sc-toss-decision" class="bg-premium-950 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-white"><option value="BAT"' + (m.tossDecision === 'BAT' ? ' selected' : '') + '>Bat First</option><option value="BOWL"' + (m.tossDecision === 'BOWL' ? ' selected' : '') + '>Bowl First</option></select>' +
+                                '<button type="button" onclick="scSaveToss()" class="bg-emerald-600 text-white font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg cursor-pointer">Save Toss</button>' +
+                                (m.status === 'UPCOMING' ? '<button type="button" onclick="scStartMatch()" class="bg-blue-600 text-white font-oswald font-bold uppercase text-xs px-3.5 py-1.5 rounded-lg cursor-pointer ml-auto"><i class="fa-solid fa-play mr-1"></i> Start Match</button>' : '') +
+                            '</div>' +
+                            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">' +
+                                '<div><label class="text-[10px] font-bold uppercase text-spl-gold">Striker</label><select id="sc-sel-striker" onchange="scUpdateCrease()" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-white">' + batOptList(batRoster, inn.striker, inn.nonStriker) + '</select></div>' +
+                                '<div><label class="text-[10px] font-bold uppercase text-gray-400">Non-Striker</label><select id="sc-sel-nonstriker" onchange="scUpdateCrease()" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-white">' + batOptList(batRoster, inn.nonStriker, inn.striker) + '</select></div>' +
+                                '<div><label class="text-[10px] font-bold uppercase text-blue-300">Bowler</label><select id="sc-sel-bowler" onchange="scUpdateCrease()" class="w-full bg-premium-900 border border-premium-700 rounded-lg px-2 py-1.5 text-xs text-white">' + bowlOptList(bowlRoster, inn.bowler) + '</select></div>' +
+                            '</div>' +
                             '</div>' +
                             '<div class="flex flex-wrap items-center gap-2 bg-premium-900 border border-premium-700 rounded-xl p-2.5">' +
                                 '<button type="button" onclick="scFlipTossCoin()" class="bg-spl-gold text-premium-950 font-oswald font-bold uppercase text-xs px-3 py-1.5 rounded-lg cursor-pointer"><i class="fa-solid fa-coins mr-1"></i> Flip Coin</button>' +
