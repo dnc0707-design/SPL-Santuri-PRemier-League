@@ -131,7 +131,7 @@
                 <button type="button" onclick="openSoldTeamsPDFModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-oswald font-bold uppercase text-xs px-3 py-2 rounded-lg shadow transition cursor-pointer">
                     <i class="fa-solid fa-file-pdf mr-1"></i> 8 Teams PDF
                 </button>
-                <button type="button" onclick="syncAllNow()" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 text-xs font-bold uppercase px-2.5 py-2 rounded-lg transition cursor-pointer" title="Refresh">
+                <button type="button" id="nav-refresh-score-btn" onclick="refreshScoreOnly(this)" class="bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/50 text-xs font-bold uppercase px-2.5 py-2 rounded-lg transition cursor-pointer" title="Refresh Live Score Only">
                     <i class="fa-solid fa-arrows-rotate"></i>
                 </button>
                 <button type="button" id="nav-admin-login-btn" onclick="openAdminLoginModal()" class="bg-spl-gold hover:bg-spl-goldHover text-premium-950 font-oswald font-extrabold uppercase text-xs px-3.5 py-2 rounded-lg shadow transition cursor-pointer">
@@ -413,6 +413,7 @@
         const BASE_REST = 'https://firestore.googleapis.com/v1/projects/spl-santuri-premier-league/databases/(default)/documents';
         const DATA_REST = BASE_REST + '/artifacts/' + myAppId + '/public/data';
         const ADMIN_KEY = 'spl_scorecard_admin_v1';
+        const VIEW_STATE_KEY = 'spl_scorecard_view_state_v1';
 
         const DEFAULT_MATCHES = [
             { id: 'D1M1', day: 'DAY1', date: '18 Dec 2026', group: 'Eagle Group - A', label: 'Match 1', teamA: 'Jai Maa Kali Buri XI', teamB: 'Gangpur Yuba Gosthi' },
@@ -1044,6 +1045,51 @@
         };
 
         // --- FILTERS & NAVIGATION ---
+        function persistViewState() {
+            try {
+                sessionStorage.setItem(VIEW_STATE_KEY, JSON.stringify({
+                    matchId: selectedMatchId,
+                    view: scorecardViewMode,
+                    innTab: activeInningsTab
+                }));
+            } catch (err) {}
+            try {
+                if (window.history && typeof window.history.replaceState === 'function') {
+                    window.history.replaceState(null, '', '#view=' + encodeURIComponent(scorecardViewMode) + '&match=' + encodeURIComponent(selectedMatchId));
+                }
+            } catch (err) {}
+        }
+
+        function restoreViewState() {
+            let restored = null;
+            try {
+                const hash = String(window.location.hash || '').replace(/^#/, '');
+                if (hash) {
+                    const params = new URLSearchParams(hash);
+                    const hView = params.get('view');
+                    const hMatch = params.get('match');
+                    if (hView || hMatch) restored = { view: hView, matchId: hMatch };
+                }
+            } catch (err) {}
+            if (!restored) {
+                try {
+                    const raw = sessionStorage.getItem(VIEW_STATE_KEY);
+                    if (raw) restored = JSON.parse(raw);
+                } catch (err) {}
+            }
+            if (restored && typeof restored === 'object') {
+                if (restored.matchId && DEFAULT_MATCHES.some(d => d.id === restored.matchId)) {
+                    selectedMatchId = restored.matchId;
+                }
+                if (restored.view === 'LIVE' || restored.view === 'SCHEDULE' || restored.view === 'AWARDS') {
+                    scorecardViewMode = restored.view;
+                }
+                if (restored.innTab === 1 || restored.innTab === 2) {
+                    activeInningsTab = restored.innTab;
+                }
+            }
+        }
+
         function updateViewTabsUI() {
             const isLive = scorecardViewMode === 'LIVE';
             const isAwards = scorecardViewMode === 'AWARDS';
@@ -1076,6 +1122,7 @@
 
         window.setScorecardViewMode = function (mode) {
             scorecardViewMode = (mode === 'LIVE' || mode === 'AWARDS') ? mode : 'SCHEDULE';
+            persistViewState();
             updateViewTabsUI();
             if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1098,6 +1145,7 @@
             const m = getMatchObj(matchId);
             activeInningsTab = m.currentInnings === 2 ? 2 : 1;
             scorecardViewMode = 'LIVE';
+            persistViewState();
             updateViewTabsUI();
             renderAll();
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1110,6 +1158,7 @@
 
         window.scSetScorecardInningsTab = function (innNum) {
             activeInningsTab = innNum === 2 ? 2 : 1;
+            persistViewState();
             renderFullScorecardTables();
         };
 
@@ -2243,6 +2292,11 @@
                                 '<span class="font-oswald text-lg sm:text-xl font-bold text-spl-gold">(' + formatOvers(inn.balls) + '/' + maxOvers + ' ov)</span>' +
                             '</div>' +
                             '<p class="text-xs text-blue-200 mt-1">Batting: <strong class="text-white">' + escapeHtml(inn.battingTeam) + '</strong> • CRR: <strong class="text-white">' + calcRunRate(inn.runs, inn.balls) + '</strong>' + targetLine + '</p>' +
+                            '<div class="mt-2 flex sm:justify-end">' +
+                                '<button type="button" onclick="refreshScoreOnly(this)" class="ch-key bg-premium-800 hover:bg-spl-gold text-spl-gold hover:text-premium-950 border border-spl-gold/60 font-oswald font-bold uppercase text-[11px] px-3 py-1 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5">' +
+                                    '<i class="fa-solid fa-arrows-rotate"></i> <span>Refresh Score</span>' +
+                                '</button>' +
+                            '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="flex flex-wrap items-center gap-1.5">' +
@@ -2937,8 +2991,10 @@
                         renderPlayingXIPanel();
                         renderActiveMatchBoard();
                         if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
-                        if (!document.getElementById('squads-modal')?.classList.contains('hidden')) openSquadsModal();
-                        if (!document.getElementById('sold-teams-pdf-modal')?.classList.contains('hidden')) {
+                        const squadsModal = document.getElementById('squads-modal');
+                        if (squadsModal && !squadsModal.classList.contains('hidden')) openSquadsModal();
+                        const pdfModal = document.getElementById('sold-teams-pdf-modal');
+                        if (pdfModal && !pdfModal.classList.contains('hidden')) {
                             const sheet = document.getElementById('sold-teams-pdf-sheet');
                             if (sheet) sheet.innerHTML = buildAllTeamsSoldPDFHTML();
                         }
@@ -2946,10 +3002,12 @@
                     pageToken = data.nextPageToken || '';
                     if (!pageToken) break;
                 }
-            } catch (err) {}
+            } catch (err) {
+                console.warn('Photo hydration warning:', err);
+            }
         }
 
-        async function loadScorecards() {
+        async function loadScorecards(scoreOnly) {
             try {
                 const res = await fetchWithTimeout(DATA_REST + '/scorecards?pageSize=50', 8000);
                 if (!res || !res.ok) return;
@@ -2963,9 +3021,28 @@
                     const base = def ? createDefaultMatchState(def) : createDefaultMatchState({ id: docId, day: 'DAY1', date: '', group: '', label: docId, teamA: 'Team A', teamB: 'Team B' });
                     scorecardsMap[docId] = Object.assign(base, parsed, { id: docId });
                 });
-                renderAll();
+                if (scoreOnly) {
+                    renderActiveMatchBoard();
+                    renderFullScorecardTables();
+                    renderMatchesStrip();
+                    if (scorecardViewMode === 'AWARDS') renderAwardsAndHighlights();
+                } else {
+                    renderAll();
+                }
             } catch (err) {}
         }
+
+        window.refreshScoreOnly = async function (btnEl) {
+            const icon = btnEl ? btnEl.querySelector('i') : null;
+            if (icon) icon.classList.add('fa-spin');
+            if (btnEl) btnEl.disabled = true;
+            try {
+                await Promise.all([loadScorecards(true), loadTournamentAwards()]);
+            } finally {
+                if (icon) icon.classList.remove('fa-spin');
+                if (btnEl) btnEl.disabled = false;
+            }
+        };
 
         async function loadTournamentAwards() {
             try {
@@ -2986,16 +3063,17 @@
         try {
             if (localStorage.getItem(ADMIN_KEY) === '1') isAdmin = true;
         } catch (err) {}
+        restoreViewState();
         updateAdminUI();
         renderAll();
         syncAllNow();
 
-        // Live auto-refresh every 5 seconds for viewers (skips while typing in inputs)
+        // Live auto-refresh every 5 seconds for viewers (score-only, never reloads page)
         setInterval(() => {
             const activeTag = (document.activeElement && document.activeElement.tagName) || '';
             if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
             if (!isAdmin) {
-                loadScorecards();
+                loadScorecards(true);
                 loadTournamentAwards();
             }
         }, 5000);
